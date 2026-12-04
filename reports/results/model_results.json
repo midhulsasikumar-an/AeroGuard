@@ -1,0 +1,131 @@
+{
+  "rf_fd001": {
+    "model_type": "RandomForestRegressor",
+    "subset": "FD001",
+    "target": "rul_capped",
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 10,
+      "min_samples_leaf": 2,
+      "max_features": "sqrt"
+    },
+    "feature_names": [
+      "setting_1_scaled",
+      "setting_2_scaled",
+      "sensor_2_scaled",
+      "sensor_3_scaled",
+      "sensor_4_scaled",
+      "sensor_6_scaled",
+      "sensor_7_scaled",
+      "sensor_8_scaled",
+      "sensor_9_scaled",
+      "sensor_11_scaled",
+      "sensor_12_scaled",
+      "sensor_13_scaled",
+      "sensor_14_scaled",
+      "sensor_15_scaled",
+      "sensor_17_scaled",
+      "sensor_20_scaled",
+      "sensor_21_scaled",
+      "setting_1_scaled_roll5",
+      "setting_2_scaled_roll5",
+      "sensor_2_scaled_roll5",
+      "sensor_3_scaled_roll5",
+      "sensor_4_scaled_roll5",
+      "sensor_6_scaled_roll5",
+      "sensor_7_scaled_roll5",
+      "sensor_8_scaled_roll5",
+      "sensor_9_scaled_roll5",
+      "sensor_11_scaled_roll5",
+      "sensor_12_scaled_roll5",
+      "sensor_13_scaled_roll5",
+      "sensor_14_scaled_roll5",
+      "sensor_15_scaled_roll5",
+      "sensor_17_scaled_roll5",
+      "sensor_20_scaled_roll5",
+      "sensor_21_scaled_roll5"
+    ],
+    "n_features": 34,
+    "seed": 42,
+    "train_time_sec": 2.0271312000695616,
+    "infer_time_sec": 0.05672180000692606,
+    "val_all_metrics": {
+      "rmse": 18.91445716950414,
+      "mae": 13.704786355264352,
+      "nasa_score": 56000.9612268853
+    },
+    "val_last_metrics": {
+      "rmse": 2.2678786277473235,
+      "mae": 2.161637930410139,
+      "nasa_score": 4.88529626935949
+    },
+    "ablation_with_cycle": {
+      "val_all_metrics": {
+        "rmse": 17.24552912676281,
+        "mae": 12.486718306427568,
+        "nasa_score": 29506.66031611444
+      },
+      "val_last_metrics": {
+        "rmse": 2.25266785610633,
+        "mae": 2.1489487288778477,
+        "nasa_score": 4.852133332899179
+      },
+      "train_time_sec": 2.0746514999773353
+    },
+    "date": "2026-12-04 13:31:24",
+    "library_versions": {
+      "sklearn": "1.9.1",
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "joblib": "1.6.0"
+    }
+  },
+  "test_evaluation": {
+    "rf_fd001": {
+      "model_type": "RandomForestRegressor",
+      "subset": "FD001",
+      "target": "rul_capped",
+      "test_vs_true_rul": {
+        "rmse": 18.291109092033377,
+        "mae": 13.026205545029825,
+        "nasa_score": 942.1150690066789
+      },
+      "test_vs_capped_rul": {
+        "rmse": 17.29520387598416,
+        "mae": 11.956205545029823,
+        "nasa_score": 909.2994273776479
+      },
+      "note": "Evaluated on official test set (100 engines, last-cycle rows)"
+    },
+    "mean_predictor": {
+      "model_type": "MeanPredictor",
+      "subset": "FD001",
+      "target": "rul_capped",
+      "test_vs_true_rul": {
+        "rmse": 43.0307947875853,
+        "mae": 35.9,
+        "nasa_score": 33181.35605738198
+      },
+      "test_vs_capped_rul": {
+        "rmse": 41.90103739277408,
+        "mae": 34.83,
+        "nasa_score": 32903.647863186874
+      }
+    },
+    "linear_regression": {
+      "model_type": "LinearRegression",
+      "subset": "FD001",
+      "target": "rul_capped",
+      "test_vs_true_rul": {
+        "rmse": 21.838343309894682,
+        "mae": 17.362278034403023,
+        "nasa_score": 1363.458771730312
+      },
+      "test_vs_capped_rul": {
+        "rmse": 20.906321243888712,
+        "mae": 16.371820753854305,
+        "nasa_score": 1312.9891819641969
+      }
+    }
+  }
+}

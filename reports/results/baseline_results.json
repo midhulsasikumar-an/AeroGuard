@@ -1,0 +1,38 @@
+{
+  "mean": {
+    "model_name": "MeanPredictor",
+    "config": {
+      "type": "MeanPredictor"
+    },
+    "train_time_sec": 3.729993477463722e-05,
+    "infer_time_sec": 4.799803718924522e-06,
+    "val_all": {
+      "rmse": 41.6267848578719,
+      "mae": 37.00585730976889,
+      "nasa_score": 1255391.6770988263
+    },
+    "val_last": {
+      "rmse": 86.69048342961386,
+      "mae": 86.69048342961385,
+      "nasa_score": 116379.1621832742
+    }
+  },
+  "linear": {
+    "model_name": "LinearRegression",
+    "config": {
+      "type": "LinearRegression"
+    },
+    "train_time_sec": 0.04107739985920489,
+    "infer_time_sec": 0.0008723998907953501,
+    "val_all": {
+      "rmse": 21.06480883718114,
+      "mae": 16.826830993138053,
+      "nasa_score": 40444.07025441028
+    },
+    "val_last": {
+      "rmse": 18.635577708117843,
+      "mae": 14.874323428790643,
+      "nasa_score": 81.18188005358026
+    }
+  }
+}

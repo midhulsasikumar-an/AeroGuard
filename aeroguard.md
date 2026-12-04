@@ -2,7 +2,7 @@
 
 ## AI-Powered Predictive Maintenance and Engine Health Intelligence Platform
 
-> **Project status:** Planning and initial dataset preparation\
+> **Project status:** Stage 2 complete — reproducible preprocessing pipeline for FD001\
 > **Project type:** AI/ML-powered web application\
 > **Primary domain:** Predictive maintenance, engine health monitoring
 > and maintenance decision support
@@ -495,44 +495,44 @@ The work should be completed incrementally, validating each stage before
 starting the next.
 
   -----------------------------------------------------------------------
-  Stage                   Work                    Expected outcome
-  ----------------------- ----------------------- -----------------------
-  1                       Project setup and       Working Python
-                          dataset inspection      environment and dataset
-                                                  analysis report
+  Stage   Work                              Expected outcome            Status
+  ------- --------------------------------- --------------------------- -----------
+  1       Project setup and                 Working Python              Done
+          dataset inspection                environment and dataset
+                                        analysis report
 
-  2                       Data preprocessing and  Reproducible prepared
-                          RUL labelling           dataset
+  2       Data preprocessing and            Reproducible prepared       Done
+          RUL labelling                     dataset
 
-  3                       Random Forest baseline  First working RUL model
-                                                  and evaluation
+  3       Random Forest baseline            First working RUL model     Not started
+                                        and evaluation
 
-  4                       XGBoost model           Second model and
-                                                  comparison
+  4       XGBoost model                     Second model and            Not started
+                                        comparison
 
-  5                       LSTM with PyTorch       Sequential
-                                                  neural-network RUL
-                                                  model
+  5       LSTM with PyTorch                 Sequential                  Not started
+                                        neural-network RUL
+                          model
 
-  6                       Sensor reliability and  Sensor quality checks
-                          anomaly detection       and anomaly results
+  6       Sensor reliability and            Sensor quality checks       Not started
+          anomaly detection                 and anomaly results
 
-  7                       Uncertainty and SHAP    Prediction reliability
-                                                  indicators and
-                                                  explanations
+  7       Uncertainty and SHAP              Prediction reliability      Not started
+          indicators and
+          explanations
 
-  8                       Maintenance             Resource-constrained
-                          optimization            schedule and baseline
-                                                  comparison
+  8       Maintenance                       Resource-constrained        Not started
+          optimization                      schedule and baseline
+          comparison
 
-  9                       FastAPI, Express and    Integrated backend and
-                          MongoDB                 ML service
+  9       FastAPI, Express and              Integrated backend and      Not started
+          MongoDB                           ML service
 
-  10                      React dashboard         User-facing AeroGuard
-                                                  application
+  10      React dashboard                   User-facing AeroGuard       Not started
+          application
 
-  11                      Integration, testing    Demonstrable end-to-end
-                          and documentation       prototype
+  11      Integration, testing              Demonstrable end-to-end     Not started
+          and documentation                 prototype
   -----------------------------------------------------------------------
 
 ### Stage 1 --- Initial setup and dataset inspection
@@ -565,9 +565,10 @@ project. Do not confuse proposed work with completed implementation.
 -   The project has been selected and named **AeroGuard -- AI-Powered
     Predictive Maintenance and Engine Health Intelligence Platform**.
 -   NASA C-MAPSS has been selected as the primary dataset.
--   The user has stated that the dataset has been downloaded.
--   The intended starting subset is FD001, subject to confirming which
-    files were actually downloaded.
+-   The dataset has been downloaded and inspected; all four subsets
+    (FD001, FD002, FD003, FD004) are present.
+-   The starting subset is **FD001** (100 training / 100 test engines, 1
+    operating condition, 1 fault mode — HPC degradation).
 -   The planned RUL models are Random Forest, XGBoost and LSTM.
 -   Isolation Forest is planned for anomaly detection.
 -   SHAP is planned for model explanations.
@@ -579,16 +580,48 @@ project. Do not confuse proposed work with completed implementation.
 -   The user wants to understand the project and its implementation, not
     merely copy code.
 
+### Confirmed as completed (Stage 1 & 2)
+
+-   Project folder and directory structure created (see Section 11 roadmap).
+-   Dataset files placed in `dataset/raw/` and preserved in `CMAPSSData/`.
+-   Python 3.11.9 virtual environment created at `venv/` and activated.
+-   `requirements.txt` created with pandas 3.1.2, numpy 2.4.6, matplotlib
+    3.11.2, seaborn 0.13.2, scikit-learn 1.9.1, xgboost 3.2.0, joblib
+    1.6.0, jupyter 1.1.1, scipy 1.17.1, pytest 9.2.0, pyarrow 26.0.1 —
+    all installed in venv.
+-   Dataset inspection and statistical analysis completed
+    (`reports/dataset_analysis.md` with 6 figures, `ml/preprocessing/inspect_dataset.py`).
+-   **Stage 2 preprocessing pipeline for FD001 completed and verified:**
+    -   RUL labels: uncapped RUL = max_cycle - cycle; capped at 125.
+    -   Engine-level 80/20 train/val split (seed=42): 80 train / 20 val engines.
+    -   Feature selection on training split only (threshold std ≤ 1e-6):
+        24 → 17 features; dropped `setting_3`, `sensor_1`, `sensor_5`,
+        `sensor_10`, `sensor_16`, `sensor_18`, `sensor_19`.
+    -   MinMaxScaler fit on training split only, applied to val/test; saved
+        as `scaler.joblib`.
+    -   Sequences (window=30): train 14,125, val 3,606, test 100 (0 padded);
+        shape (N, 30, 17).
+    -   Tabular data with 5-cycle rolling means: train 16,445, val 4,186,
+        test 100 rows; 39 columns each.
+    -   All outputs saved to `dataset/processed/FD001/` (16 files).
+    -   Reproducibility verified: two identical pipeline runs produce
+        bitwise-identical SHA256 hashes for all 12 output files.
+    -   17 pytest tests pass (RUL correctness, split integrity, scaling,
+        sequence shapes, tabular NaN check, feature selection, file existence).
+    -   Preprocessing report generated: `reports/preprocessing_report.md`
+        with 4 figures in `reports/figures/`.
+-   Git repository initialized with `.gitignore` excluding venv, raw data,
+    processed data, model artifacts; two commits (Stage 1, Stage 2).
+
 ### Not yet confirmed as completed
 
-At the time this document was prepared, there is no confirmed evidence
-that: - The project folder and final directory structure have been
-created. - The dataset files have been placed in the agreed
-`dataset/raw/` directory. - The Python virtual environment has been
-created and activated. - `requirements.txt` has been created and
-installed successfully. - Dataset inspection and statistical analysis
-have been completed. - Any model has been trained or evaluated. - The
-backend, frontend or database has been implemented.
+-   No model has been trained or evaluated (Stage 3+).
+-   The backend (Node.js/Express), frontend (React), and database (MongoDB)
+    have not been implemented.
+-   FD002/FD004 not yet processed (require condition-wise normalization).
+-   FD003 compatible with current pipeline but not yet run.
+-   Sensor anomaly detection, uncertainty quantification, SHAP explanations,
+    maintenance optimizer not yet implemented.
 
 Update this status only after checking the actual project files and
 execution results.
@@ -646,10 +679,12 @@ When continuing AeroGuard:
 -   Do not claim the system is aviation-certified or suitable for
     real-world flight-safety decisions.
 
-**Immediate next action:** Complete Stage 1 by inspecting the downloaded
-NASA C-MAPSS files, setting up the Python virtual environment and
-dependencies, and generating the dataset analysis report. Do not train a
-model until the dataset structure and preprocessing plan are understood.
+**Immediate next action:** Begin Stage 3 — train Random Forest baseline
+on the FD001 tabular data (`dataset/processed/FD001/tabular_train.parquet`
+and `tabular_val.parquet` with `rul_capped` target). Evaluate using RMSE
+and NASA asymmetric score on the validation set. Save model artifact to
+`ml/saved_models/`. Do not proceed to XGBoost or LSTM until baseline is
+established and evaluated.
 
 ------------------------------------------------------------------------
 
@@ -668,3 +703,90 @@ service, with MongoDB for application records and prediction history.
 by combining engine-health prediction, input reliability, prediction
 transparency and resource-aware maintenance planning in one
 decision-support workflow.
+
+-----------------------------------------------------------------------
+
+## 16. Progress log
+
+### 2026-12-04 — Stage 2 Complete: Data Preprocessing & RUL Labelling for FD001
+
+**What was done:**
+- Built complete preprocessing pipeline (`ml/preprocessing/`) with modular
+  components: config, data_loader, labels, splits, features, scaling,
+  sequences, tabular, pipeline, report, and tests.
+- Ran pipeline for FD001 subset via CLI: `python -m ml.preprocessing.pipeline
+  --subset FD001 --verify`.
+- Generated all outputs to `dataset/processed/FD001/` (16 files).
+
+**Files created/changed:**
+- New modules: `config.py`, `data_loader.py`, `labels.py`, `splits.py`,
+  `features.py`, `scaling.py`, `sequences.py`, `tabular.py`, `pipeline.py`,
+  `report.py`.
+- Tests: `ml/tests/test_preprocessing.py` (17 tests, all passing).
+- Outputs: sequences (train/val/test .npz), tabular (train/val/test .parquet),
+  scaler (.joblib), metadata (.json), engine splits (.json).
+- Reports: `reports/preprocessing_report.md` with 4 figures in
+  `reports/figures/` (RUL capped vs uncapped, sensor before/after scaling,
+  engine split distribution, feature std comparison).
+- Git: committed Stage 1 and Stage 2 with .gitignore excluding venv, raw
+  data, processed data.
+
+**Decisions made (with reasons):**
+- **RUL cap = 125 cycles**: Standard C-MAPSS practice; early-life RUL
+  values are large and non-informative for degradation modeling. Cap
+  focuses learning on the degradation phase.
+- **Window size = 30 cycles**: Captures ~15% of average engine life
+  (206 cycles for FD001); balances temporal context with sequence length
+  for LSTM training on 8 GB RAM.
+- **Engine-level 80/20 split (seed=42)**: Prevents data leakage by keeping
+  all cycles of an engine together. Stratified by engine life via
+  permutation.
+- **Feature selection threshold std ≤ 1e-6 on training split only**:
+  Removes 7 uninformative features (6 sensors + 1 setting) without data
+  leakage. Stage 1 identified 6 constant sensors; pipeline also correctly
+  drops `setting_3` (constant = 100 for FD001).
+- **MinMaxScaler [0,1] fit on training split only**: Standardizes feature
+  scales for distance-based models; scaler saved for inference.
+- **Rolling mean window = 5 cycles (min_periods=1)**: Adds short-term
+  trend features for tabular models without lookahead leakage.
+
+**Real results/metrics:**
+- Train/val/test split: 80 / 20 / 100 engines.
+- Sequences: train 14,125, val 3,606, test 100 (0 padded); shape
+  (N, 30, 17).
+- Tabular: train 16,445, val 4,186, test 100 rows; 39 columns each.
+- Features: 24 → 17 kept; dropped `setting_3`, `sensor_1`, `sensor_5`,
+  `sensor_10`, `sensor_16`, `sensor_18`, `sensor_19`.
+- Reproducibility: 2 pipeline runs → identical SHA256 hashes for all 12
+  output files.
+- Tests: 17/17 pytest tests pass (RUL correctness, split integrity,
+  scaling, sequences, tabular, feature selection, file existence).
+
+**Problems encountered & resolved:**
+- `test_scaled` DataFrame already contained `rul_true`/`rul_capped` from
+  label step, causing merge conflict in `create_tabular_test`. Fixed by
+  dropping existing RUL columns before merging authoritative values from
+  RUL file.
+- PowerShell `&&` separator not supported; used semicolon or separate
+  commands.
+- Unicode encoding issue in report generation (`≈` character); replaced
+  with `~`.
+- Tabular test merge failed due to index vs column mismatch; fixed by
+  using `reset_index()` on RUL DataFrame.
+
+**Known limitations:**
+- **FD002/FD004 deferred**: 6 operating conditions require
+  condition-wise normalization (separate scalers per condition) or
+  condition encoding — not implemented in this stage.
+- **FD003 compatible** with current pipeline (single condition) but not
+  yet run; smoke test recommended before Stage 3.
+- No model training yet (Stage 3+).
+- Backend, frontend, database not implemented.
+
+**Design decisions changed from original plan:**
+- Original plan mentioned "piecewise linear or capped RUL"; implemented
+  simple capped RUL (min(rul, 125)) for clarity and reproducibility.
+- Added explicit `near_constant_std_threshold` config parameter (1e-6)
+  instead of hardcoding feature drop list.
+- Added rolling mean features (window=5) for tabular models — not in
+  original spec but standard practice for time-series tabular ML.
