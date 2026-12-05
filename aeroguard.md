@@ -723,6 +723,24 @@ execution results.
 
 ------------------------------------------------------------------------
 
+## 13.5 Git workflow (see docs/git_workflow.md)
+
+The project uses a frozen-snapshot + integration-branch model:
+
+- **main** = frozen snapshot (initial commit at end of Stage 3). Never pushed again.
+  A local pre-push hook blocks pushes to `main` unless `ALLOW_MAIN_PUSH=1`.
+- **Version1** = integration branch. All successful, tested work merges here via PR.
+- Working branches (e.g., `stage-4-xgboost`, `ui-3-evidence`) are created from `Version1`.
+
+**Merge rules:**
+- PR to `Version1` only after **Success Checklist** passes (tests, build, no secrets, no large files, docs updated, clean tree).
+- Merge with `--no-ff`. Failed work is not merged.
+- `main` is never touched again after the initial snapshot.
+
+See `docs/git_workflow.md` for the full workflow, the Success Checklist, the local pre-push hook, and tagging policy.
+
+------------------------------------------------------------------------
+
 ## 14. Guidance for another developer or AI assistant
 
 When continuing AeroGuard:
