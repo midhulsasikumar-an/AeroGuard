@@ -136,6 +136,12 @@
   gap: var(--space-4);
 }
 
+.measured__stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .measured__card {
   display: flex;
   flex-direction: column;

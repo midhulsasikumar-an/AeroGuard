@@ -28,6 +28,17 @@
   margin-bottom: var(--space-6);
 }
 
+/* Headline stat blocks */
+.pa__stats {
+  margin-bottom: var(--space-6);
+}
+
+.pa__stats-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .pa__section-title {
   font-family: var(--font-heading);
   font-size: var(--text-base);

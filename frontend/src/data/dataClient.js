@@ -42,7 +42,7 @@ export function clearCache() {
 
 /**
  * Model metrics - all models, val and test splits
- * Returns: { dataset, target, cap, models: { random_forest, linear_regression, mean_predictor }, note, exported_at }
+ * Returns: { dataset, target, cap, models, provenance, note, exported_at }
  */
 export async function getModelMetrics() {
   return fetchJSON('model_metrics.json');
@@ -50,7 +50,7 @@ export async function getModelMetrics() {
 
 /**
  * Test predictions for all 100 engines
- * Returns: { dataset, description, n_engines, predictions: [{ unit, cycle, true_rul, capped_rul, rf_predicted, mean_predicted, linear_predicted, rf_error, rf_error_capped, mean_error, linear_error }], exported_at }
+ * Returns: { dataset, description, n_engines, provenance, predictions, exported_at }
  */
 export async function getTestPredictions() {
   return fetchJSON('test_predictions.json');
@@ -58,7 +58,7 @@ export async function getTestPredictions() {
 
 /**
  * Validation predictions summary per engine (20 engines, all cycles)
- * Returns: { dataset, description, n_engines, total_rows, engine_summaries: [{ unit, n_cycles, true_rul_capped_start, true_rul_capped_end, predicted_start, predicted_end, mean_predicted, mae, rmse }], exported_at }
+ * Returns: { dataset, description, n_engines, total_rows, provenance, engine_summaries, exported_at }
  */
 export async function getValPredictions() {
   return fetchJSON('val_predictions.json');
@@ -66,15 +66,32 @@ export async function getValPredictions() {
 
 /**
  * Test engine sensor readings (unscaled, non-constant sensors only)
- * Returns: { dataset, description, n_engines, sensors, settings, engines: [{ unit, n_cycles, cycles: [{ unit, cycle, setting_1, setting_2, sensor_2, ... }] }], exported_at }
+ * Returns: { dataset, description, n_engines, provenance, sensors, settings, engines, exported_at }
  */
 export async function getEngineSensorsTest() {
   return fetchJSON('engine_sensors_test.json');
 }
 
 /**
+ * Validation engine sensor readings (unscaled, non-constant sensors only)
+ * Read from raw training file, filtered to val split engine ids.
+ * Returns: { dataset, description, n_engines, provenance, sensors, settings, engine_ids, engines, exported_at }
+ */
+export async function getEngineSensorsVal() {
+  return fetchJSON('engine_sensors_val.json');
+}
+
+/**
+ * Validation predictions per-cycle (whole engine life, RF)
+ * Returns: { dataset, description, n_engines, total_rows, provenance, engines, exported_at }
+ */
+export async function getValPerCyclePredictions() {
+  return fetchJSON('val_per_cycle_predictions.json');
+}
+
+/**
  * Feature importances from Random Forest
- * Returns: { model, dataset, n_features, importances: [{ feature, importance }], exported_at }
+ * Returns: { model, dataset, n_features, provenance, importances, exported_at }
  */
 export async function getFeatureImportances() {
   return fetchJSON('feature_importances.json');
@@ -82,7 +99,7 @@ export async function getFeatureImportances() {
 
 /**
  * Dataset summary - engine counts, row counts, feature engineering details
- * Returns: { dataset, subset_info, engine_counts, row_counts, feature_engineering, preprocessing, exported_at }
+ * Returns: { dataset, subset_info, engine_counts, row_counts, feature_engineering, preprocessing, provenance, exported_at }
  */
 export async function getDatasetSummary() {
   return fetchJSON('dataset_summary.json');
@@ -90,7 +107,7 @@ export async function getDatasetSummary() {
 
 /**
  * Project status from roadmap
- * Returns: { current_stage, current_stage_name, stages: [{ stage, name, status, description }], dataset, model, note, exported_at }
+ * Returns: { current_stage, current_stage_name, stages, dataset, model, note, exported_at }
  */
 export async function getProjectStatus() {
   return fetchJSON('project_status.json');
@@ -100,11 +117,13 @@ export async function getProjectStatus() {
  * Load multiple data files in parallel
  */
 export async function loadDashboardData() {
-  const [metrics, testPreds, valPreds, sensors, features, summary, status] = await Promise.all([
+  const [metrics, testPreds, valPreds, testSensors, valSensors, valPerCycle, features, summary, status] = await Promise.all([
     getModelMetrics(),
     getTestPredictions(),
     getValPredictions(),
     getEngineSensorsTest(),
+    getEngineSensorsVal(),
+    getValPerCyclePredictions(),
     getFeatureImportances(),
     getDatasetSummary(),
     getProjectStatus(),
@@ -114,19 +133,13 @@ export async function loadDashboardData() {
     metrics,
     testPredictions: testPreds,
     valPredictions: valPreds,
-    engineSensors: sensors,
+    engineSensorsTest: testSensors,
+    engineSensorsVal: valSensors,
+    valPerCyclePredictions: valPerCycle,
     featureImportances: features,
     datasetSummary: summary,
     projectStatus: status,
   };
-}
-
-/**
- * Validation predictions per-cycle (whole engine life, RF)
- * Returns: { dataset, description, n_engines, total_rows, engines: [{ unit, n_cycles, cycles: [{ cycle, true_rul, predicted }] }], exported_at }
- */
-export async function getValPerCyclePredictions() {
-  return fetchJSON('val_per_cycle_predictions.json');
 }
 
 /**
@@ -158,8 +171,7 @@ export async function getDatasetCounts() {
  */
 export async function getPipelineStatus() {
   const status = await getProjectStatus();
-  
-  // Map roadmap stages to pipeline boxes
+
   const pipelineMap = {
     'Sense': { stage: 2, name: 'Data preprocessing & RUL labelling', covers: 'Data ingestion, RUL labelling, scaling, sequences' },
     'Predict': { stage: 3, name: 'Random Forest baseline', covers: 'RUL regression, baselines, evaluation' },
@@ -185,8 +197,9 @@ export default {
   getModelMetrics,
   getTestPredictions,
   getValPredictions,
-  getValPerCyclePredictions,
   getEngineSensorsTest,
+  getEngineSensorsVal,
+  getValPerCyclePredictions,
   getFeatureImportances,
   getDatasetSummary,
   getProjectStatus,

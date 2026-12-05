@@ -2,11 +2,10 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { getModelMetrics, getTestPredictions, getFeatureImportances } from '../data/dataClient';
 import { baseOptions, lineDataset, unitTooltip } from '../lib/chart';
 import { Chart } from 'chart.js';
+import { StatBlock } from '../components/EvidenceDrawer';
 import './PredictionAnalysis.css';
 
 const RF_COLOR = '#7FA3C0';
-const LINEAR_COLOR = '#E3A63A';
-const MEAN_COLOR = '#8B9199';
 const RESIDUAL_COLOR = '#5FB37C';
 
 function PredictionAnalysis() {
@@ -47,12 +46,10 @@ function PredictionAnalysis() {
     };
   }, []);
 
-  // Summary data
   const rf = metrics?.models?.random_forest;
   const linear = metrics?.models?.linear_regression;
   const mean = metrics?.models?.mean_predictor;
 
-  // Model comparison rows
   const modelRows = useMemo(() => {
     if (!rf || !linear || !mean) return [];
 
@@ -142,7 +139,7 @@ function PredictionAnalysis() {
           tooltip: {
             callbacks: {
               label: ctx => `True: ${ctx.parsed.x}, Predicted: ${ctx.parsed.y}`,
-              title: items => `Engine ${items[0].raw ? '' : ''}`,
+              title: items => `Engine ${items[0].index + 1}`,
             },
           },
           legend: { display: false },
@@ -219,7 +216,7 @@ function PredictionAnalysis() {
     const ctx = document.getElementById('feature-importances');
     if (!ctx) return;
 
-    const top15 = features.slice(0, 15).reverse(); // reverse for horizontal bar (largest on top)
+    const top15 = features.slice(0, 15).reverse();
 
     if (importanceRef.current) importanceRef.current.destroy();
 
@@ -286,6 +283,65 @@ function PredictionAnalysis() {
       <header className="pa__header">
         <h1 className="pa__title">§03 PREDICTION ANALYSIS</h1>
       </header>
+
+      {/* Model stat blocks */}
+      <section className="pa__stats panel">
+        <h2 className="pa__section-title">Headline Figures</h2>
+        <div className="pa__stats-grid">
+          {rf && (
+            <>
+              <StatBlock
+                value={rf.validation.all_rows.rmse}
+                caption="RF RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL"
+                evidence={rf.validation.all_rows.provenance}
+              />
+              <StatBlock
+                value={rf.test.true_rul.rmse}
+                caption="RF RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                evidence={rf.test.true_rul.provenance}
+              />
+              <StatBlock
+                value={rf.test.capped_rul.rmse}
+                caption="RF RMSE, test vs CAPPED RUL (max 125), 100 engines, last cycle"
+                evidence={rf.test.capped_rul.provenance}
+              />
+              <StatBlock
+                value={rf.test.true_rul.mae}
+                caption="RF MAE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                evidence={rf.test.true_rul.provenance}
+              />
+            </>
+          )}
+          {linear && (
+            <>
+              <StatBlock
+                value={linear.validation.all_rows.rmse}
+                caption="Linear Regression RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL"
+                evidence={linear.validation.all_rows.provenance}
+              />
+              <StatBlock
+                value={linear.test.true_rul.rmse}
+                caption="Linear Regression RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                evidence={linear.test.true_rul.provenance}
+              />
+            </>
+          )}
+          {mean && (
+            <>
+              <StatBlock
+                value={mean.validation.all_rows.rmse}
+                caption="Mean Predictor (baseline) RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL"
+                evidence={mean.validation.all_rows.provenance}
+              />
+              <StatBlock
+                value={mean.test.true_rul.rmse}
+                caption="Mean Predictor (baseline) RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                evidence={mean.test.true_rul.provenance}
+              />
+            </>
+          )}
+        </div>
+      </section>
 
       {/* Model comparison table */}
       <section className="pa__comparison panel">

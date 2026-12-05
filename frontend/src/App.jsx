@@ -7,6 +7,7 @@ import PredictionAnalysis from './pages/PredictionAnalysis';
 import SensorMonitoring from './pages/SensorMonitoring';
 import MaintenancePlanner from './pages/MaintenancePlanner';
 import HistoryReports from './pages/HistoryReports';
+import ValidationLimits from './pages/ValidationLimits';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
           <Route path="sensors" element={<SensorMonitoring />} />
           <Route path="maintenance" element={<MaintenancePlanner />} />
           <Route path="history" element={<HistoryReports />} />
+          <Route path="validation" element={<ValidationLimits />} />
         </Route>
       </Routes>
     </BrowserRouter>
