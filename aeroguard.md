@@ -1031,3 +1031,54 @@ only, not tracked)
 
 **No code changed. No results changed. No model trained.**
 This is a process/policy change.
+
+-----------------------------------------------------------------------
+
+### 2026-12-06 — UI-3: Stat Blocks, Evidence Drawer, Validation & Limits, Engine Life Replay
+
+**What was done:**
+- Extended `ml/export/export_ui_data.py` with provenance fields on every JSON
+  export (source_file, sha256, evaluation_set, engine_count, row_count,
+  model_name, model_meta_path, engine_ids). Added `engine_sensors_val.json`
+  (validation engine sensor readings from raw training file using saved split
+  ids). Total JSON: 5.73 MB (< 15 MB limit).
+- Stat blocks with denominators on Overview and Prediction Analysis: every
+  headline figure shows value (IBM Plex Mono) + one caption line stating metric,
+  evaluation set, engine/row counts, true vs capped target. No figure without a
+  caption.
+- Evidence Drawer component: side drawer (not modal) opened by clicking any
+  figure or table row. Shows source file path, SHA-256, evaluation set,
+  engine/row counts, model name and meta path, engine ids. All provenance from
+  JSON, nothing hard-coded.
+- New Validation & Limits page (§12) with nav entry. Sections: what was
+  evaluated (splits and sizes); what the numbers do not show (single split
+  seed 42, one subset, simulated data, capped target, 100 test engines, no
+  uncertainty yet, NASA score sums not comparable); dated Corrections and
+  caveats starting with val last-cycle RMSE 2.27 not comparable to test
+  (all targets are 0).
+- Engine Life Replay on Engine Health for validation engines: keyboard-accessible
+  cycle slider revealing sensor traces and predicted vs true capped RUL up to
+  chosen cycle, with readout "cycle N of M · predicted X · true Y · error Z".
+  Test engines show note that only final-cycle prediction exists.
+
+**Files created:**
+- `frontend/src/components/EvidenceDrawer.jsx`, `EvidenceDrawer.css`
+- `frontend/src/pages/ValidationLimits.jsx`, `ValidationLimits.css`
+- `frontend/public/data/engine_sensors_val.json`
+
+**Files modified:**
+- `ml/export/export_ui_data.py` — provenance fields + val sensors export
+- `frontend/src/data/dataClient.js` — added getEngineSensorsVal()
+- `frontend/src/pages/Overview.jsx` + `Overview.css` — stat blocks + captions
+- `frontend/src/pages/PredictionAnalysis.jsx` + `PredictionAnalysis.css` — stat blocks + captions
+- `frontend/src/pages/EngineHealth.jsx` + `EngineHealth.css` — engine life replay
+- `frontend/src/components/Layout.jsx` — added Validation & Limits nav entry
+- `frontend/src/App.jsx` — added /validation route
+
+**Real results/metrics:**
+- 31/31 pytest tests pass (unchanged from Stage 3)
+- `npm run build` passes (47 modules, 501 kB JS gzipped to 160 kB)
+- All 8 routes clean at 1440px and 390px (16/16 route/width combinations,
+  zero console errors or warnings via Playwright)
+
+**No model trained. XGBoost (Stage 4) and LSTM (Stage 5) remain Not started.**
