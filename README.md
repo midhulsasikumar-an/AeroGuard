@@ -4,6 +4,16 @@
 
 AeroGuard is a final-year project that builds an **AI-powered predictive maintenance and engine health intelligence platform** for turbofan engines using the NASA C-MAPSS dataset. The platform aims to predict Remaining Useful Life (RUL) of aircraft engines, provide uncertainty quantification, and offer explainable AI insights for maintenance decision-making.
 
+## Compute Environment
+
+| Environment | Role |
+|-------------|------|
+| **Laptop** (Intel i5-1235U, 8 GB RAM, Intel UHD, no NVIDIA GPU) | Dataset inspection, preprocessing, Linear Regression, Random Forest, XGBoost, lightweight experiments, FastAPI inference, backend & frontend |
+| **Kaggle Notebooks** (PRIMARY cloud GPU) | LSTM training, multi-seed runs, tuning sweeps, larger subsets |
+| **Google Colab** (BACKUP cloud GPU) | Fallback if Kaggle unavailable |
+
+Preprocessing (Stages 1–2) is done locally once. Cloud environments never re-preprocess or re-split. The application never depends on an active Kaggle/Colab session — model weights are downloaded to `ml/saved_models/` and served locally.
+
 ## Project Objective
 
 - **Primary Goal**: Develop accurate RUL prediction models for turbofan engines
@@ -186,7 +196,6 @@ This will:
 2. **Baseline Models** (`ml/models/`)
    - Linear regression on aggregated features
    - Random Forest / XGBoost on engineered features
-   - LSTM/GRU for time-series modeling
 
 3. **Evaluation Framework** (`ml/evaluation/`)
    - Implement RMSE and NASA scoring metric
@@ -202,6 +211,14 @@ This will:
    - SHAP values for tree-based models
    - Attention visualization for neural networks
    - Sensor importance ranking
+
+6. **LSTM Training on Kaggle** (Stage 5)
+   - Upload prepared data, splits, scaler, and training code to Kaggle as a private Dataset with SHA256 manifest
+   - Verify GPU availability (`nvidia-smi`, `torch.cuda.is_available()`) before training
+   - Train LSTM with same splits, scaler, features, metrics, and registry format as RF/XGBoost
+   - Early stopping on validation; test set evaluated once
+   - Export `state_dict`, metadata JSON (architecture, hyperparams, seed, feature list, window size, torch version, GPU name, training time, date), history, val/test predictions
+   - Download to `ml/saved_models/`, re-evaluate locally on CPU, confirm match within tolerance
 
 ## License
 
