@@ -8,6 +8,7 @@ import './EngineHealth.css';
 const CAP_LINE_COLOR = '#D9534F';
 
 function EngineHealth() {
+  // ---- All hooks must be called unconditionally, before any early return ----
   const [testPreds, setTestPreds] = useState([]);
   const [sensorsData, setSensorsData] = useState(null);
   const [valPerCycle, setValPerCycle] = useState(null);
@@ -41,20 +42,20 @@ function EngineHealth() {
     return () => {
       if (valChartRef.current) {
         valChartRef.current.destroy();
+        valChartRef.current = null;
       }
     };
   }, []);
 
-  // Determine engine info
   const engineInfo = useMemo(() => {
     if (!selectedEngine) return null;
 
     const unit = parseInt(selectedEngine, 10);
     const testPred = testPreds.find(p => p.unit_number === unit);
     const valEngine = valPerCycle?.engines.find(e => e.unit === unit);
-    const sensorEngine = sensorsData?.engines.find(e => e.unit === unit);
 
     if (testPred) {
+      const sensorEngine = sensorsData?.engines.find(e => e.unit === unit);
       return {
         type: 'test',
         unit,
@@ -77,7 +78,6 @@ function EngineHealth() {
     return null;
   }, [selectedEngine, testPreds, valPerCycle, sensorsData]);
 
-  // Destroy val chart when engine changes
   useEffect(() => {
     if (valChartRef.current) {
       valChartRef.current.destroy();
@@ -85,7 +85,6 @@ function EngineHealth() {
     }
   }, [selectedEngine]);
 
-  // Render val chart
   useEffect(() => {
     if (!engineInfo || engineInfo.type !== 'val' || !engineInfo.valCycles.length) return;
 
@@ -132,6 +131,17 @@ function EngineHealth() {
     };
   }, [engineInfo]);
 
+  const testEngines = testPreds.map(p => p.unit_number);
+  const valEngines = valPerCycle?.engines.map(e => e.unit) || [];
+  const availableEngines = engineType === 'test' ? testEngines : valEngines;
+
+  // Default selection: must be before any conditional return
+  useEffect(() => {
+    if (availableEngines.length && !selectedEngine) {
+      setSelectedEngine(availableEngines[0].toString());
+    }
+  }, [availableEngines, selectedEngine]);
+
   const SENSORS = [
     'sensor_2', 'sensor_3', 'sensor_4', 'sensor_6', 'sensor_7',
     'sensor_8', 'sensor_9', 'sensor_11', 'sensor_12', 'sensor_13',
@@ -154,17 +164,6 @@ function EngineHealth() {
       </div>
     );
   }
-
-  const testEngines = testPreds.map(p => p.unit_number);
-  const valEngines = valPerCycle?.engines.map(e => e.unit) || [];
-  const availableEngines = engineType === 'test' ? testEngines : valEngines;
-
-  // Default selection
-  useEffect(() => {
-    if (availableEngines.length && !selectedEngine) {
-      setSelectedEngine(availableEngines[0].toString());
-    }
-  }, [availableEngines, selectedEngine]);
 
   return (
     <div className="eh">
@@ -194,7 +193,7 @@ function EngineHealth() {
           <label className="selector__label">Select engine</label>
           <select
             className="selector__input"
-            value={selectedEngine}
+            value={selectedEngine ?? ''}
             onChange={e => setSelectedEngine(e.target.value)}
           >
             {availableEngines.map(unit => (

@@ -9,15 +9,15 @@
  * - No rounded bars
  * - Tooltips show units
  */
-import { Chart } from 'chart.js';
+import { Chart, registerables } from 'chart.js';
+
+// Register Chart.js components BEFORE setting any defaults.
+Chart.register(...registerables);
 
 // Configure Chart.js defaults
 Chart.defaults.color = '#8B9199';
 Chart.defaults.font.family = '"IBM Plex Mono", monospace';
 Chart.defaults.font.size = 12;
-Chart.defaults.plugins.legend.labels.font.family = '"IBM Plex Mono", monospace';
-Chart.defaults.plugins.tooltip.titleFont = { family: '"IBM Plex Mono", monospace', size: 12 };
-Chart.defaults.plugins.tooltip.bodyFont = { family: '"IBM Plex Mono", monospace', size: 12 };
 Chart.defaults.scale.ticks.font = { family: '"IBM Plex Mono", monospace', size: 11 };
 Chart.defaults.scale.title.font = { family: '"IBM Plex Mono", monospace', size: 12 };
 
