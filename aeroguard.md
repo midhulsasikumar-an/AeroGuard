@@ -997,3 +997,37 @@ decision-support workflow.
 This is a documentation-only plan change.
 
 **Files edited:** `aeroguard.md`, `README.md`
+
+-----------------------------------------------------------------------
+
+### 2026-12-06 — Initial Snapshot & Branch Workflow Setup
+
+**What was done:**
+- Pushed the current project state (end of Stage 3) to `main` as a
+  frozen snapshot.
+- Created annotated tag `snapshot-2026-12-06` on `main`.
+- Created `Version1` branch from `main` (same commit) as the
+  integration branch.
+- Added local pre-push hook (`.git/hooks/pre-push`) that blocks
+  pushes to `main` unless `ALLOW_MAIN_PUSH=1`.
+- Added `docs/git_workflow.md` documenting the frozen-snapshot +
+  integration-branch workflow, Success Checklist, merge rules,
+  local pre-push hook, and tagging policy.
+- Added Git workflow subsection (13.5) to aeroguard.md pointing to
+  `docs/git_workflow.md`.
+
+**Remote & commit info:**
+- Remote: `https://github.com/midhulsasikumar-an/AeroGuard.git`
+- Snapshot commit (main): `d61da74` (Stage 3 complete)
+- Tag: `snapshot-2026-12-06`
+- Snapshot covers: Stage 1 (setup + dataset inspection), Stage 2
+  (preprocessing + RUL labelling for FD001), Stage 3 (RF baseline
+  with evaluation framework)
+- `main` is now frozen (local hook blocks pushes).
+- `Version1` is the integration branch; all future work targets it.
+
+**Files added:** `docs/git_workflow.md`, `.git/hooks/pre-push` (local
+only, not tracked)
+
+**No code changed. No results changed. No model trained.**
+This is a process/policy change.
