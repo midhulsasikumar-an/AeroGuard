@@ -1,0 +1,54 @@
+/* Planned Page Styles */
+
+.planned-page {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.planned-page__header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.planned-page__title {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.planned-page__status {
+  flex-shrink: 0;
+}
+
+.planned-page__content {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.planned-page__description {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text);
+  margin-bottom: var(--space-5);
+}
+
+.planned-page__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+@media (max-width: 640px) {
+  .planned-page__title {
+    font-size: 0.625rem;
+  }
+}

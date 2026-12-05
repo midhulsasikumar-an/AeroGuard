@@ -1,0 +1,128 @@
+/* Fleet Overview Page Styles */
+
+.fleet {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.fleet__header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.fleet__title {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+/* Summary figures */
+.fleet__summary {
+  margin-bottom: var(--space-6);
+}
+
+.summary__list {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+
+.summary__item {
+  display: contents;
+}
+
+.summary__item dt {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  margin-bottom: var(--space-1);
+}
+
+.summary__item dd {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Chart section */
+.fleet__chart {
+  margin-bottom: var(--space-6);
+}
+
+.chart__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.chart-wrapper {
+  height: 280px;
+  position: relative;
+}
+
+/* Table section */
+.fleet__table {
+}
+
+.table__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.table__note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  margin-bottom: var(--space-3);
+}
+
+.table th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.table th:hover {
+  color: var(--color-selection);
+}
+
+.table__note .text-muted {
+  font-size: var(--text-xs);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .summary__list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .summary__list {
+    grid-template-columns: 1fr;
+  }
+
+  .fleet__title {
+    font-size: 0.625rem;
+  }
+
+  .chart-wrapper {
+    height: 220px;
+  }
+}

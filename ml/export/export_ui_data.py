@@ -275,6 +275,38 @@ def export_engine_sensors_test():
     }
 
 
+def export_val_per_cycle_predictions():
+    """Export per-cycle validation predictions for all 20 val engines."""
+    val_path = Path("reports/results/rf_predictions_val.csv")
+    
+    df = pd.read_csv(val_path)
+    
+    engines = []
+    for unit in sorted(df["unit_number"].unique()):
+        unit_df = df[df["unit_number"] == unit].sort_values("cycle")
+        cycles = []
+        for _, row in unit_df.iterrows():
+            cycles.append({
+                "cycle": int(row["cycle"]),
+                "true_rul": round_floats(row["true"]),
+                "predicted": round_floats(row["predicted"])
+            })
+        engines.append({
+            "unit": int(unit),
+            "n_cycles": len(cycles),
+            "cycles": cycles
+        })
+    
+    return {
+        "dataset": "FD001",
+        "description": "Validation set per-cycle predictions (RF, 20 engines)",
+        "n_engines": 20,
+        "total_rows": int(len(df)),
+        "engines": round_floats(engines),
+        "exported_at": datetime.now().isoformat()
+    }
+
+
 def export_feature_importances():
     """Export feature importances from RF."""
     fi_path = Path("reports/results/rf_feature_importances.csv")
@@ -382,6 +414,7 @@ def main():
         ("model_metrics.json", export_model_metrics),
         ("test_predictions.json", export_test_predictions),
         ("val_predictions.json", export_val_predictions),
+        ("val_per_cycle_predictions.json", export_val_per_cycle_predictions),
         ("engine_sensors_test.json", export_engine_sensors_test),
         ("feature_importances.json", export_feature_importances),
         ("dataset_summary.json", export_dataset_summary),

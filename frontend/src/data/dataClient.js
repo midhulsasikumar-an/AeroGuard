@@ -122,6 +122,14 @@ export async function loadDashboardData() {
 }
 
 /**
+ * Validation predictions per-cycle (whole engine life, RF)
+ * Returns: { dataset, description, n_engines, total_rows, engines: [{ unit, n_cycles, cycles: [{ cycle, true_rul, predicted }] }], exported_at }
+ */
+export async function getValPerCyclePredictions() {
+  return fetchJSON('val_per_cycle_predictions.json');
+}
+
+/**
  * Helper: Get RF test metrics for quick display
  */
 export async function getRFTestMetrics() {
@@ -177,6 +185,7 @@ export default {
   getModelMetrics,
   getTestPredictions,
   getValPredictions,
+  getValPerCyclePredictions,
   getEngineSensorsTest,
   getFeatureImportances,
   getDatasetSummary,

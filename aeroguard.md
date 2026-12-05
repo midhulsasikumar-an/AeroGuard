@@ -2,7 +2,7 @@
 
 ## AI-Powered Predictive Maintenance and Engine Health Intelligence Platform
 
-> **Project status:** Stage 2 complete — reproducible preprocessing pipeline for FD001\
+> **Project status:** Stage 3 complete — Random Forest baseline with evaluation framework\
 > **Project type:** AI/ML-powered web application\
 > **Primary domain:** Predictive maintenance, engine health monitoring
 > and maintenance decision support
@@ -450,10 +450,11 @@ decision-support recommendations for human review.
   Development             VS Code, Python virtual Local development
                           environment             
 
-  Optional cloud training Google Colab            Heavier LSTM
-                                                  experiments if local
-                                                  resources are
-                                                  insufficient
+  Optional cloud training Kaggle Notebooks        PRIMARY cloud GPU for
+                                                  LSTM training, tuning
+                                                  sweeps, multi-seed runs
+  Optional cloud training Google Colab            BACKUP cloud GPU if
+                                                  Kaggle unavailable
   -----------------------------------------------------------------------
 
 ### Why use both Node.js and FastAPI?
@@ -477,15 +478,43 @@ The development machine details previously supplied are: - CPU: Intel
 Core i5-1235U. - RAM: 8 GB. - GPU: Intel UHD Graphics (no NVIDIA CUDA
 GPU). - Storage: approximately 477 GB usable SSD capacity.
 
-Expected development approach: - Run data inspection, preprocessing,
-Random Forest, XGBoost and Isolation Forest locally with manageable data
-sizes. - Begin LSTM training locally using modest sequence sizes and
-batch sizes. - Use Google Colab only if LSTM training or memory use
-becomes impractical. - Train models in Colab if needed, then export
-compatible model artifacts and load them in the local FastAPI service. -
-Model inference does not require an active Colab session if the saved
-artifacts and dependencies are available locally. - Avoid running every
-service and a large training job simultaneously on an 8 GB machine.
+### Compute environment roles
+
+- **Laptop (Intel i5-1235U, 8 GB RAM, Intel UHD, no NVIDIA GPU):**
+  Dataset inspection, preprocessing, Linear Regression, Random Forest,
+  XGBoost, lightweight experiments, FastAPI inference, backend and
+  frontend development.
+
+- **Kaggle Notebooks (PRIMARY cloud GPU):**
+  LSTM training, multi-seed runs, hyperparameter tuning sweeps, larger
+  subsets (FD002/FD003/FD004) when beneficial.
+
+- **Google Colab (BACKUP cloud GPU):**
+  Fallback if Kaggle is unavailable or quota exhausted.
+
+### Expected development workflow
+
+1.  Prepare and preprocess C-MAPSS locally (Stages 1–2). Save processed
+    data, splits, scaler, and feature list.
+2.  Upload prepared data and training code to Kaggle as a private Kaggle
+    Dataset. Include a SHA256 manifest; verify it in the notebook before
+    training.
+3.  In the Kaggle notebook: verify actual GPU availability before
+    training (`nvidia-smi`, device name, a tiny `torch.cuda` operation).
+    Never assume a specific GPU model. Log GPU name, driver, and PyTorch
+    version. Fall back to CPU with a clear message if no GPU.
+4.  Train and evaluate the LSTM with the **same splits, scaler, features,
+    metrics module, and results-registry format** as the other models.
+    Early stopping on validation only; test set evaluated once at the end.
+5.  Export: model weights (`state_dict`), metadata JSON (architecture,
+    hyperparameters, seed, feature list, window size, torch version, GPU
+    name, training time, date), training history, val/test predictions.
+6.  Download artifacts into `ml/saved_models/`. Re-run the test evaluation
+    locally on CPU; confirm it matches Kaggle numbers within tolerance.
+7.  FastAPI loads the model from `ml/saved_models/` on CPU. The
+    application **never** depends on an active Kaggle or Colab session.
+    No `kaggle`/`colab` imports, tokens, or network calls in the backend
+    or inference service.
 
 ------------------------------------------------------------------------
 
@@ -495,43 +524,43 @@ The work should be completed incrementally, validating each stage before
 starting the next.
 
   -----------------------------------------------------------------------
-  Stage   Work                              Expected outcome            Status
-  ------- --------------------------------- --------------------------- -----------
-  1       Project setup and                 Working Python              Done
+  Stage   Work                              Expected outcome            Status          Where it runs
+  ------- --------------------------------- --------------------------- -----------       -------------
+  1       Project setup and                 Working Python              Done              Local CPU
           dataset inspection                environment and dataset
                                         analysis report
 
-  2       Data preprocessing and            Reproducible prepared       Done
+  2       Data preprocessing and            Reproducible prepared       Done              Local CPU
           RUL labelling                     dataset
 
-  3       Random Forest baseline            First working RUL model     Not started
+  3       Random Forest baseline            First working RUL model     Done              Local CPU
                                         and evaluation
 
-  4       XGBoost model                     Second model and            Not started
+  4       XGBoost model                     Second model and            Not started       Local CPU
                                         comparison
 
-  5       LSTM with PyTorch                 Sequential                  Not started
+  5       LSTM with PyTorch                 Sequential                  Not started       Kaggle GPU
                                         neural-network RUL
-                          model
+                          model                               (Colab backup)
 
-  6       Sensor reliability and            Sensor quality checks       Not started
+  6       Sensor reliability and            Sensor quality checks       Not started       Local CPU
           anomaly detection                 and anomaly results
 
-  7       Uncertainty and SHAP              Prediction reliability      Not started
+  7       Uncertainty and SHAP              Prediction reliability      Not started       Local CPU
           indicators and
           explanations
 
-  8       Maintenance                       Resource-constrained        Not started
+  8       Maintenance                       Resource-constrained        Not started       Local CPU
           optimization                      schedule and baseline
           comparison
 
-  9       FastAPI, Express and              Integrated backend and      Not started
+  9       FastAPI, Express and              Integrated backend and      Not started       Local CPU
           MongoDB                           ML service
 
-  10      React dashboard                   User-facing AeroGuard       Not started
+  10      React dashboard                   User-facing AeroGuard       Not started       Local CPU
           application
 
-  11      Integration, testing              Demonstrable end-to-end     Not started
+  11      Integration, testing              Demonstrable end-to-end     Not started       Local CPU
           and documentation                 prototype
   -----------------------------------------------------------------------
 
@@ -552,6 +581,30 @@ seaborn - scikit-learn - xgboost - joblib - jupyter - scipy
 
 PyTorch, SHAP, FastAPI and OR-Tools can be installed when their
 development stages begin.
+
+### Planned: ml/cloud/ layout (NOT YET CREATED)
+
+The following layout is planned for cloud training support. It does not
+exist yet.
+
+```
+ml/cloud/
+├── train_lstm.py              # Device-agnostic LSTM training script
+│                               # Runs on CPU (debug) or CUDA (Kaggle/Colab)
+├── kaggle_train.ipynb         # Thin Kaggle notebook
+│                               # - Mounts private dataset
+│                               # - Verifies GPU (nvidia-smi, torch.cuda)
+│                               # - Calls train_lstm.py with config
+│                               # - Exports weights, metadata, history
+├── colab_train.ipynb          # Thin Colab backup notebook (same structure)
+└── README.md                  # Short cloud README:
+                               #   - How to run on Kaggle/Colab
+                               #   - Expected inputs (data, splits, scaler)
+                               #   - Expected outputs (weights, metadata)
+                               #   - How to verify GPU before training
+```
+
+**Status:** PLANNED — not yet created. Will be added when Stage 5 begins.
 
 ------------------------------------------------------------------------
 
@@ -654,6 +707,19 @@ execution results.
     datasets or secrets.
 12. **Keep the user involved.** Explain what each file, command, model
     and result does before proceeding to the next major stage.
+13. **Preprocessing is local and final.** Preprocessing (Stages 1–2) is
+    done locally once. Kaggle/Colab never re-preprocess or re-split.
+    Same engine split, scaler, and feature list for every model.
+14. **Models are weights + config, not pickles.** Models are saved as
+    weights plus an architecture config (JSON), not as pickled whole
+    models. Record library versions (PyTorch, torchvision, etc.) in the
+    metadata.
+15. **Cloud credentials never committed.** Kaggle API tokens
+    (`kaggle.json`) and any credentials are in `.gitignore`. Never
+    hardcode tokens in notebooks or code.
+16. **GPU results may differ from CPU.** Record seeds and note any
+    numerical differences when comparing cloud GPU runs to local CPU
+    validation.
 
 ------------------------------------------------------------------------
 
@@ -679,12 +745,14 @@ When continuing AeroGuard:
 -   Do not claim the system is aviation-certified or suitable for
     real-world flight-safety decisions.
 
-**Immediate next action:** Begin Stage 3 — train Random Forest baseline
-on the FD001 tabular data (`dataset/processed/FD001/tabular_train.parquet`
-and `tabular_val.parquet` with `rul_capped` target). Evaluate using RMSE
-and NASA asymmetric score on the validation set. Save model artifact to
-`ml/saved_models/`. Do not proceed to XGBoost or LSTM until baseline is
-established and evaluated.
+**Immediate next action:** Begin Stage 4 — train XGBoost model on the
+FD001 tabular data (`dataset/processed/FD001/tabular_train.parquet` and
+`tabular_val.parquet` with `rul_capped` target) using the IDENTICAL
+splits, features, and evaluation code as Random Forest. Compare XGBoost
+vs RF on validation (all-rows and last-cycle) and test set. Use same
+hyperparameter tuning approach (small grid, val RMSE selection). Add
+results to `reports/results/model_results.json` registry. Do not proceed
+to LSTM until XGBoost is evaluated.
 
 ------------------------------------------------------------------------
 
@@ -790,3 +858,124 @@ decision-support workflow.
   instead of hardcoding feature drop list.
 - Added rolling mean features (window=5) for tabular models — not in
   original spec but standard practice for time-series tabular ML.
+
+-----------------------------------------------------------------------
+
+### 2026-12-04 — Stage 3 Complete: Random Forest Baseline for FD001
+
+**What was done:**
+- Built complete training & evaluation framework (`ml/training/`,
+  `ml/evaluation/`) with modular components: metrics, data loader,
+  baselines, RF training, test evaluation, figures.
+- Ran full pipeline: baselines (Mean, Linear) → RF hyperparameter search
+  (108 configs) → best model selection (val RMSE) → final training →
+  ablation (+cycle) → test set evaluation (100 engines, last-cycle) →
+  figures → report.
+- All evaluation uses identical Stage 2 splits/features; test set touched
+  only once at the end.
+
+**Files created/changed:**
+- `ml/evaluation/metrics.py` (RMSE, MAE, NASA score + 9 tests)
+- `ml/training/data.py` (loads X/y/unit/cycle from parquet; 34 features;
+  val last-cycle helper; no leakage assertions)
+- `ml/training/train_baselines.py` (Mean + LinearRegression baselines)
+- `ml/training/train_random_forest.py` (108-config grid search on val;
+  best: n_estimators=200, max_depth=10, min_samples_leaf=2,
+  max_features=sqrt; ablation +cycle; saves model/meta/importances/
+  predictions/registry)
+- `ml/training/evaluate_test.py` (test set eval vs TRUE RUL & CAPPED RUL;
+  baselines; leakage check)
+- `ml/evaluation/figures.py` (5 figures: scatter, error histograms,
+  feature importances, per-engine error by RUL, val metrics comparison)
+- `ml/tests/test_metrics.py`, `test_training_data.py` (9 + 5 tests)
+- Reports: `reports/rf_baseline_report.md`, 5 new figures in
+  `reports/figures/`
+- Model: `ml/saved_models/rf_fd001.joblib` + meta.json
+- Registry: `reports/results/model_results.json`
+
+**Decisions made (with reasons):**
+- **Validation metric for selection: val RMSE (all rows)** — standard
+  regression metric; val last-cycle RMSE used only for reporting.
+- **Hyperparameter grid: 108 configs (3×4×3×3)** — modest for 8 GB RAM;
+  n_jobs=4; covers n_estimators, max_depth, min_samples_leaf,
+  max_features.
+- **Ablation: +cycle feature** — improves val RMSE by 8.8% (18.91→17.25)
+  but cycle is an identifier not a sensor; kept 34-feature model as
+  main for consistency with Stage 2.
+- **Test set evaluated only once** — after final config chosen on val;
+  baselines evaluated on test for comparison.
+
+**Real results/metrics:**
+
+| Split | Metric | RF | Linear | Mean |
+|-------|--------|-----|--------|------|
+| Val (all) | RMSE | **18.91** | 21.06 | 41.63 |
+| Val (all) | MAE | **13.70** | 16.83 | 37.01 |
+| Val (all) | NASA | **56,001** | 40,444 | 1,255,392 |
+| Val (last) | RMSE | **2.27** | 18.64 | 86.69 |
+| Test (true) | RMSE | **18.29** | 21.84 | 43.03 |
+| Test (capped) | RMSE | **17.30** | 20.91 | 41.90 |
+
+- Ablation (+cycle): Val RMSE 17.25 (8.8% better), NASA 29,507 (47% better)
+- Leakage check: Val RMSE=18.91, Test RMSE=18.29 (ratio=0.97) — OK
+- 31/31 pytest tests pass
+
+**Problems encountered & resolved:**
+- `evaluate_test.py` import order issue (Union not defined) — fixed imports
+- PowerShell `&&` separator not supported — used separate commands
+- `evaluate_test.py` needed test_df columns loaded explicitly — fixed
+
+**Known limitations:**
+- Single split (seed=42); different splits could yield different results.
+- FD001 only (single condition, single fault mode); FD002/003/004 not yet evaluated.
+- Capped target (max 125) compresses early-life RUL values.
+- No uncertainty quantification (point predictions only).
+- Simulated data; real engine data may differ.
+
+**Design decisions changed from original plan:**
+- Added explicit ablation study for +cycle feature.
+- Added per-engine error analysis sorted by true RUL.
+- Extended model registry to include test evaluation and ablation results.
+
+-----------------------------------------------------------------------
+
+### Kaggle Prerequisites Checklist (NOT YET CONFIRMED)
+
+- [ ] Kaggle account created
+- [ ] Phone verified (required for GPU access)
+- [ ] Weekly GPU quota read from Settings → GPU
+- [ ] Session time limit read from notebook interface (not assumed)
+- [ ] Optional: Kaggle API token (`kaggle.json`) generated and stored
+      outside the repo (e.g., `~/.kaggle/kaggle.json`), never committed
+- [ ] Private dataset upload tested (small test file)
+- [ ] GPU availability verified in a test notebook (`nvidia-smi`,
+      `torch.cuda.is_available()`)
+
+*Each item marked as NOT YET CONFIRMED until explicitly verified.*
+
+-----------------------------------------------------------------------
+
+### 2026-12-06 — Plan Change: Compute Environment & Cloud Training Workflow
+
+**What changed (documentation only):**
+- Kaggle Notebooks designated as PRIMARY cloud GPU environment.
+- Google Colab demoted to BACKUP only.
+- Laptop (Intel i5-1235U, 8 GB, Intel UHD, no NVIDIA) confirmed for:
+  preprocessing, RF, XGBoost, lightweight experiments, FastAPI,
+  backend/frontend.
+- Kaggle GPU designated for: LSTM training, multi-seed runs, tuning
+  sweeps, larger subsets.
+- Added Section 10 "Compute environment roles" and workflow (7 steps).
+- Added "Where it runs" column to roadmap table (Stage 5 = Kaggle GPU).
+- Added 4 new project rules (13–16): local preprocessing finality,
+  weights+config model saving, cloud credentials in .gitignore,
+  GPU/CPU result differences.
+- Added planned `ml/cloud/` layout (train_lstm.py, Kaggle/Colab
+  notebooks, README) — marked PLANNED.
+- Added Kaggle prerequisites checklist (all items NOT YET CONFIRMED).
+- Roadmap Stage 5 description updated to reference cloud workflow.
+
+**No code changed. No results changed. No model trained.**
+This is a documentation-only plan change.
+
+**Files edited:** `aeroguard.md`, `README.md`

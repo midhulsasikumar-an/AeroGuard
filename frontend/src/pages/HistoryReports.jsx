@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getProjectStatus } from '../data/dataClient';
-import './PlaceholderPage.css';
+import './PlannedPage.css';
 
 function HistoryReports() {
   const [projectStatus, setProjectStatus] = useState(null);
@@ -9,49 +9,28 @@ function HistoryReports() {
     getProjectStatus().then(setProjectStatus).catch(console.error);
   }, []);
 
-  const stageInfo = projectStatus?.stages?.find(s => s.stage === 11) || { status: 'Not started', name: 'History & Reports' };
+  const stageInfo = projectStatus?.stages?.find(s => s.stage === 9) || { status: 'Not started', name: 'FastAPI, Express and MongoDB' };
 
   return (
-    <div className="placeholder-page">
-      <header className="placeholder-page__header">
-        <h1 className="placeholder-page__title">§06 HISTORY &amp; REPORTS</h1>
-        <span className={`status-badge ${getStatusClass(stageInfo.status)} placeholder-page__status`}>
-          {formatStatus(stageInfo.status)}
+    <div className="planned-page">
+      <header className="planned-page__header">
+        <h1 className="planned-page__title">§06 HISTORY &amp; REPORTS</h1>
+        <span className={`status-badge status-badge--planned planned-page__status`}>
+          Planned — Stage 9
         </span>
       </header>
-      <div className="placeholder-page__content panel">
-        <p className="placeholder-page__description">
-          This page will preserve and display historical data including:
+      <div className="planned-page__content panel">
+        <p className="planned-page__description">
+          This page will preserve and display previous predictions, sensor alerts, model
+          versions, maintenance recommendations and recorded actions, with exportable summaries.
         </p>
-        <ul className="placeholder-page__features">
-          <li>Previous RUL predictions over time</li>
-          <li>Sensor alerts and anomaly history</li>
-          <li>Model versions and configuration changes</li>
-          <li>Maintenance recommendations and recorded actions</li>
-          <li>Exportable summaries (CSV, PDF)</li>
-        </ul>
-        <p className="placeholder-page__note">
-          Implementation planned for Stage 11 (Integration, testing and documentation).
+        <p className="planned-page__note">
+          Implementation planned for Stage 9 (FastAPI, Express and MongoDB).
+          Not yet implemented — no data shown.
         </p>
       </div>
     </div>
   );
-}
-
-function getStatusClass(status) {
-  switch (status) {
-    case 'Done': return 'status-badge--built';
-    case 'Partly built': return 'status-badge--partly';
-    default: return 'status-badge--planned';
-  }
-}
-
-function formatStatus(status) {
-  switch (status) {
-    case 'Done': return 'Built';
-    case 'Partly built': return 'Partly built';
-    default: return 'Planned';
-  }
 }
 
 export default HistoryReports;
