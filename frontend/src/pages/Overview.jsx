@@ -6,6 +6,7 @@ import {
   getDatasetSummary,
   getPipelineStatus 
 } from '../data/dataClient';
+import { StatBlock, EvidenceDrawer } from '../components/EvidenceDrawer';
 import './Overview.css';
 
 function Overview() {
@@ -57,24 +58,20 @@ function Overview() {
     );
   }
 
-  // Pipeline boxes data from project status
+  const rf = modelMetrics?.models?.random_forest;
+  const linear = modelMetrics?.models?.linear_regression;
+  const mean = modelMetrics?.models?.mean_predictor;
+
+  const counts = datasetSummary?.engine_counts || {};
+  const rowCounts = datasetSummary?.row_counts || {};
+
   const pipelineBoxes = pipelineStatus ? Object.entries(pipelineStatus).map(([key, info]) => ({
     label: key,
     covers: info.covers,
     status: info.status,
   })) : [];
 
-  // Roadmap stages from project status
   const roadmapStages = projectStatus?.stages || [];
-
-  // Model metrics for "What is measured" section
-  const rf = modelMetrics?.models?.random_forest;
-  const linear = modelMetrics?.models?.linear_regression;
-  const mean = modelMetrics?.models?.mean_predictor;
-
-  // Dataset counts
-  const counts = datasetSummary?.engine_counts || {};
-  const rowCounts = datasetSummary?.row_counts || {};
 
   return (
     <div className="overview">
@@ -143,108 +140,105 @@ function Overview() {
         </div>
       </section>
 
-      {/* Section 4: What is measured so far */}
+      {/* Section 4: What is measured so far — stat blocks with denominators */}
       <section className="overview__measured panel" aria-labelledby="measured-heading">
         <h2 id="measured-heading" className="overview__section-title">§00 WHAT IS MEASURED SO FAR</h2>
-        
+
         <div className="measured__grid">
-          {/* Dataset counts */}
+          {/* Dataset stat blocks */}
           <article className="measured__card panel">
             <h3 className="measured__card-title">FD001 Dataset</h3>
-            <dl className="measured__list">
-              <div className="measured__item">
-                <dt>Training engines</dt>
-                <dd className="metric-value">{counts.train || 80}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Validation engines</dt>
-                <dd className="metric-value">{counts.val || 20}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Test engines</dt>
-                <dd className="metric-value">{counts.test || 100}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Total engines</dt>
-                <dd className="metric-value">{counts.total || 200}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Tabular train rows</dt>
-                <dd className="metric-value">{rowCounts.train_tabular?.toLocaleString() || '16,445'}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Tabular val rows</dt>
-                <dd className="metric-value">{rowCounts.val_tabular?.toLocaleString() || '4,186'}</dd>
-              </div>
-              <div className="measured__item">
-                <dt>Tabular test rows</dt>
-                <dd className="metric-value">{rowCounts.test_tabular || 100}</dd>
-              </div>
-            </dl>
+            <div className="measured__stats">
+              <StatBlock
+                value={counts.train || 80}
+                caption="Training engines, 80/20 engine-level split, seed=42"
+                evidence={datasetSummary?.provenance}
+              />
+              <StatBlock
+                value={counts.val || 20}
+                caption="Validation engines, held-out from training split"
+                evidence={datasetSummary?.provenance}
+              />
+              <StatBlock
+                value={counts.test || 100}
+                caption="Test engines, official C-MAPSS test set"
+                evidence={datasetSummary?.provenance}
+              />
+              <StatBlock
+                value={rowCounts.train_tabular?.toLocaleString() || '16,445'}
+                caption="Tabular train rows (5-cycle rolling means, 39 columns)"
+                evidence={datasetSummary?.provenance}
+              />
+              <StatBlock
+                value={rowCounts.val_tabular?.toLocaleString() || '4,186'}
+                caption="Tabular validation rows (all cycles, 20 engines)"
+                evidence={datasetSummary?.provenance}
+              />
+              <StatBlock
+                value={rowCounts.test_tabular || 100}
+                caption="Tabular test rows (100 engines, last cycle only)"
+                evidence={datasetSummary?.provenance}
+              />
+            </div>
           </article>
 
-          {/* Model metrics table */}
+          {/* Model metrics stat blocks */}
           <article className="measured__card panel measured__card--wide">
             <h3 className="measured__card-title">Model Performance (FD001, RUL capped at 125)</h3>
-            <div className="table-wrapper">
-              <table className="table" role="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Model</th>
-                    <th scope="col">Val All Rows RMSE</th>
-                    <th scope="col">Val All Rows MAE</th>
-                    <th scope="col">Val All Rows NASA</th>
-                    <th scope="col">Test True RUL RMSE</th>
-                    <th scope="col">Test True RUL MAE</th>
-                    <th scope="col">Test Capped RUL RMSE</th>
-                    <th scope="col">Test Capped RUL MAE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rf && (
-                    <tr>
-                      <td><strong>Random Forest</strong></td>
-                      <td className="metric-value">{rf.validation.all_rows.rmse}</td>
-                      <td className="metric-value">{rf.validation.all_rows.mae}</td>
-                      <td className="metric-value">{Math.round(rf.validation.all_rows.nasa_score).toLocaleString()}</td>
-                      <td className="metric-value">{rf.test.true_rul.rmse}</td>
-                      <td className="metric-value">{rf.test.true_rul.mae}</td>
-                      <td className="metric-value">{rf.test.capped_rul.rmse}</td>
-                      <td className="metric-value">{rf.test.capped_rul.mae}</td>
-                    </tr>
-                  )}
-                  {linear && (
-                    <tr>
-                      <td>Linear Regression</td>
-                      <td className="metric-value">{linear.validation.all_rows.rmse}</td>
-                      <td className="metric-value">{linear.validation.all_rows.mae}</td>
-                      <td className="metric-value">{Math.round(linear.validation.all_rows.nasa_score).toLocaleString()}</td>
-                      <td className="metric-value">{linear.test.true_rul.rmse}</td>
-                      <td className="metric-value">{linear.test.true_rul.mae}</td>
-                      <td className="metric-value">{linear.test.capped_rul.rmse}</td>
-                      <td className="metric-value">{linear.test.capped_rul.mae}</td>
-                    </tr>
-                  )}
-                  {mean && (
-                    <tr>
-                      <td className="text-muted">Mean Predictor (baseline)</td>
-                      <td className="metric-value">{mean.validation.all_rows.rmse}</td>
-                      <td className="metric-value">{mean.validation.all_rows.mae}</td>
-                      <td className="metric-value">{Math.round(mean.validation.all_rows.nasa_score).toLocaleString()}</td>
-                      <td className="metric-value">{mean.test.true_rul.rmse}</td>
-                      <td className="metric-value">{mean.test.true_rul.mae}</td>
-                      <td className="metric-value">{mean.test.capped_rul.rmse}</td>
-                      <td className="metric-value">{mean.test.capped_rul.mae}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            <div className="measured__stats">
+              {rf && (
+                <>
+                  <StatBlock
+                    value={rf.validation.all_rows.rmse}
+                    caption="RF RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL target"
+                    evidence={rf.validation.all_rows.provenance}
+                  />
+                  <StatBlock
+                    value={rf.test.true_rul.rmse}
+                    caption="RF RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                    evidence={rf.test.true_rul.provenance}
+                  />
+                  <StatBlock
+                    value={rf.test.capped_rul.rmse}
+                    caption="RF RMSE, test vs CAPPED RUL (max 125), 100 engines, last cycle"
+                    evidence={rf.test.capped_rul.provenance}
+                  />
+                  <StatBlock
+                    value={rf.test.true_rul.mae}
+                    caption="RF MAE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                    evidence={rf.test.true_rul.provenance}
+                  />
+                </>
+              )}
+              {linear && (
+                <>
+                  <StatBlock
+                    value={linear.validation.all_rows.rmse}
+                    caption="Linear Regression RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL target"
+                    evidence={linear.validation.all_rows.provenance}
+                  />
+                  <StatBlock
+                    value={linear.test.true_rul.rmse}
+                    caption="Linear Regression RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                    evidence={linear.test.true_rul.provenance}
+                  />
+                </>
+              )}
+              {mean && (
+                <>
+                  <StatBlock
+                    value={mean.validation.all_rows.rmse}
+                    caption="Mean Predictor (baseline) RMSE, val_all_rows, 20 engines, 4,186 rows, capped RUL target"
+                    evidence={mean.validation.all_rows.provenance}
+                  />
+                  <StatBlock
+                    value={mean.test.true_rul.rmse}
+                    caption="Mean Predictor (baseline) RMSE, test vs TRUE uncapped RUL, 100 engines, last cycle"
+                    evidence={mean.test.true_rul.provenance}
+                  />
+                </>
+              )}
             </div>
-            <p className="measured__note text-muted">
-              All metrics on identical splits (seed=42). RF selected on val_all_rows RMSE. 
-              Test set evaluated once. Val All Rows = all cycles from 20 validation engines. 
-              Test = 100 engines, last cycle only.
-            </p>
           </article>
         </div>
       </section>

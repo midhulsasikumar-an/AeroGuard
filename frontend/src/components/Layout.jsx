@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { path: '/sensors', label: 'Sensor Monitoring', code: '§04' },
   { path: '/maintenance', label: 'Maintenance Planner', code: '§05' },
   { path: '/history', label: 'History & Reports', code: '§06' },
+  { path: '/validation', label: 'Validation & Limits', code: '§12' },
 ];
 
 function Layout() {
