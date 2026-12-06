@@ -1,0 +1,122 @@
+{
+  "rf_val_all_rows": {
+    "evaluation_set": "validation all rows",
+    "band_column": "true (rul_capped)",
+    "bands": [
+      {
+        "band": "0-30",
+        "n": 620,
+        "rmse": 11.2852,
+        "mean_signed_error": 5.3428
+      },
+      {
+        "band": "31-60",
+        "n": 600,
+        "rmse": 29.5275,
+        "mean_signed_error": 16.3297
+      },
+      {
+        "band": "61-90",
+        "n": 600,
+        "rmse": 25.991,
+        "mean_signed_error": 12.9362
+      },
+      {
+        "band": "91-125",
+        "n": 2366,
+        "rmse": 14.3934,
+        "mean_signed_error": -7.9274
+      }
+    ]
+  },
+  "xgboost_val_all_rows": {
+    "evaluation_set": "validation all rows",
+    "band_column": "true (rul_capped)",
+    "bands": [
+      {
+        "band": "0-30",
+        "n": 620,
+        "rmse": 12.0249,
+        "mean_signed_error": 7.3346
+      },
+      {
+        "band": "31-60",
+        "n": 600,
+        "rmse": 29.0982,
+        "mean_signed_error": 16.1941
+      },
+      {
+        "band": "61-90",
+        "n": 600,
+        "rmse": 25.8935,
+        "mean_signed_error": 12.1453
+      },
+      {
+        "band": "91-125",
+        "n": 2366,
+        "rmse": 14.8103,
+        "mean_signed_error": -8.6506
+      }
+    ]
+  },
+  "rf_test_last_cycle": {
+    "evaluation_set": "test last-cycle (100 engines)",
+    "band_column": "capped_rul",
+    "bands": [
+      {
+        "band": "0-30",
+        "n": 25,
+        "rmse": 15.2214,
+        "mean_signed_error": 7.6916
+      },
+      {
+        "band": "31-60",
+        "n": 14,
+        "rmse": 14.7674,
+        "mean_signed_error": 7.8588
+      },
+      {
+        "band": "61-90",
+        "n": 15,
+        "rmse": 28.7423,
+        "mean_signed_error": 14.7677
+      },
+      {
+        "band": "91-125",
+        "n": 46,
+        "rmse": 13.7329,
+        "mean_signed_error": -1.6097
+      }
+    ]
+  },
+  "xgboost_test_last_cycle": {
+    "evaluation_set": "test last-cycle (100 engines)",
+    "band_column": "capped_rul",
+    "bands": [
+      {
+        "band": "0-30",
+        "n": 25,
+        "rmse": 16.6246,
+        "mean_signed_error": 9.4814
+      },
+      {
+        "band": "31-60",
+        "n": 14,
+        "rmse": 15.0441,
+        "mean_signed_error": 8.7397
+      },
+      {
+        "band": "61-90",
+        "n": 15,
+        "rmse": 28.2955,
+        "mean_signed_error": 14.7111
+      },
+      {
+        "band": "91-125",
+        "n": 46,
+        "rmse": 13.1963,
+        "mean_signed_error": -1.242
+      }
+    ]
+  }
+}

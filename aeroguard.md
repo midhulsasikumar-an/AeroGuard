@@ -1096,9 +1096,14 @@ This is a process/policy change.
   `reports/results/xgb_tuning.csv` immediately; already-present configs are
   skipped on re-run. Built-in budget guard stops the search if projected total
   exceeds 25 minutes after 5 configs.
-- Aborted exhaustive grid archived: the original run completed all 1,728 configs
-  but was **superseded per scope decision**; results renamed to
-  `reports/results/xgb_tuning_aborted_grid.csv` and NOT used for model selection.
+- **Full-grid correction (2026-12-07):** the exhaustive grid was
+  3×4×4×2×2×3×3 = **1,728 configs** (not 6,912) and it **COMPLETED** (earlier
+  statements of 432 done / 14–15 h remaining were wrong). Results kept as
+  `reports/results/xgb_tuning_full_grid.csv`. A full grid was run first and
+  completed; **the final model was NOT selected from it** — it comes from the
+  40-config random search with early stopping, whose ranges were chosen after
+  seeing part of the grid results (disclosed in `reports/xgb_report.md` and
+  `model_results.json`).
 - Final model trained on train only with the chosen tree count; 5-seed stability
   run; +cycle ablation (labelled ablation); test evaluation (100 engines,
   last-cycle) vs TRUE and CAPPED RUL; **paired bootstrap (1,000 resamples,
@@ -1114,8 +1119,9 @@ This is a process/policy change.
 - `ml/evaluation/figures.py` — XGBoost added to scatter, histograms,
   per-engine error, val comparison
 - `reports/xgb_report.md` — new report (search budget, honesty notes, bootstrap)
-- `reports/results/xgb_tuning.csv` (40 rows), `xgb_tuning_aborted_grid.csv`
-  (1,728 rows, archived), `xgb_predictions_test.csv`, `xgb_stability.csv`,
+- `reports/results/xgb_tuning.csv` (40 rows), `xgb_tuning_full_grid.csv`
+  (1,728 rows, full grid completed first, NOT used for selection),
+  `xgb_predictions_test.csv`, `xgb_stability.csv`,
   `model_results.json` (xgb entry + test_evaluation + bootstrap)
 - `ml/saved_models/xgb_fd001.json` (0.39 MB) + `xgb_fd001_meta.json`
 - `reports/figures/*.png` — 4 of 5 figures regenerated with XGBoost panels
@@ -1157,7 +1163,7 @@ set was untouched until final evaluation.
   and replaced with the bounded random search.
 - `xgb_tuning.csv` did not exist when the stop decision was made (old script
   wrote only at the end); the old background process later finished and wrote
-  it — archived as `xgb_tuning_aborted_grid.csv`, never used for selection.
+  it — kept as `xgb_tuning_full_grid.csv`, never used for selection.
 - `select_best_config` TypeError (numpy.float64 not iterable) from a bad dict
   comprehension — fixed with explicit casts.
 - Model file size reduced from 19 MB (RF joblib) context; XGBoost JSON is 0.39 MB.
@@ -1180,3 +1186,74 @@ set was untouched until final evaluation.
 
 **Stage 4 done. Next: Stage 5 — LSTM with PyTorch on Kaggle GPU (see Section 10
 cloud workflow and the Kaggle prerequisites checklist, all NOT YET CONFIRMED).**
+
+-----------------------------------------------------------------------
+
+### 2026-12-07 — Stage 4 Cleanup: Grid-Fact Corrections, Artifact Tests, RUL-Band Analysis, Model Files Committed
+
+**What was done (documentation, tests and one analysis only — no model retrained,
+retuned, and no prediction or metric changed):**
+
+- **Grid-fact corrections:** the exhaustive grid was 3×4×4×2×2×3×3 =
+  **1,728 configs** (not 6,912) and it **COMPLETED** (earlier "432 done /
+  14–15 h remaining" statements were wrong). Renamed
+  `xgb_tuning_aborted_grid.csv` → `xgb_tuning_full_grid.csv` (git mv). Stated
+  exactly, everywhere relevant: a full grid was run first and completed; the
+  final model was **NOT** selected from it; it comes from the 40-config random
+  search with early stopping, **whose ranges were chosen after seeing part of
+  the grid results (disclosed)**. Fixed in `reports/xgb_report.md`,
+  `model_results.json` (xgb search.note), `ml/training/train_xgboost.py`
+  docstring + meta note, and this file.
+- **Sensitivity check (comparison only):** grid best val RMSE **19.0358**
+  (n_estimators=100, max_depth=6, lr=0.05, subsample=0.8, colsample=0.8, mcw=1,
+  lambda=1.0); random-search best **19.0489**. Chosen config sits at the
+  **99.9th percentile** of the 1,728 grid configs (1,726 worse, 2 better; gap
+  +0.0131 RMSE ≈ 0.07%). Both numbers are computed identically (same 4,186-row
+  val set, same RMSE formula), but protocols differ: grid used fixed tree
+  counts with val for selection only; random search let val also pick tree
+  count (early stopping) → slightly stronger optimistic bias. Script:
+  `reports/results/sensitivity_check.py`; written into `reports/xgb_report.md` §2b.
+- **15 new artifact tests** (`ml/tests/test_xgb_artifacts.py`): registry append
+  preserves RF/other entries (append + restore verified); no leakage columns in
+  XGB/RF feature lists; XGB features identical to RF's 34; same-seed
+  predictions reproduce (XGB exact; RF within 1e-9 — joblib parallel summation
+  differs by ~1 ULP across reloads); stability seeds distinct; metrics
+  invariants (RMSE/MAE/NASA) and registry values recomputed from saved
+  predictions. **Total: 46 passed** (was 31).
+- **Error-by-RUL-band analysis** (existing prediction CSVs only): bands on true
+  capped RUL 0–30/31–60/61–90/91–125 for RF and XGBoost on val all-rows and
+  test last-cycle. Key finding: both models over-predict in the 31–90 mid-life
+  bands (signed error +12 to +16 cycles, RMSE 25–30); near-failure 0–30 band
+  RF slightly better (val RMSE 11.3 vs 12.0); differences ≤ 1.6 RMSE per band,
+  consistent with "no clear difference". Outputs: `reports/error_by_rul_band.md`,
+  `reports/figures/error_by_rul_band.png`, `reports/results/error_by_rul_band.json`,
+  appended to registry as `error_by_rul_band`. Script: `ml/analysis/error_by_rul_band.py`.
+- **Model files committed:** all four `ml/saved_models/` files are < 25 MB
+  (rf_fd001.joblib 18.27 MB, xgb_fd001.json 0.39 MB, two meta JSONs) →
+  `.gitignore` updated (`!ml/saved_models/*.joblib`), files committed. Added
+  `model_file_sha256` to `rf_fd001_meta.json` (xgb meta already had it, verified
+  matching). Policy + regeneration plan documented in `docs/model_artifacts.md`
+  (incl. note that `dataset/processed/FD001/scaler.joblib` stays ignored — a
+  fresh clone must re-run the Stage 2 pipeline for inference).
+
+**Files created/changed:** `ml/tests/test_xgb_artifacts.py` (new),
+`ml/analysis/error_by_rul_band.py` (new), `reports/results/sensitivity_check.py`
+(new), `reports/results/error_by_rul_band.json` (new),
+`reports/error_by_rul_band.md` (new), `reports/figures/error_by_rul_band.png`
+(new), `docs/model_artifacts.md` (new), `reports/xgb_report.md` (grid facts +
+§2b), `ml/training/train_xgboost.py` (docstring/meta note only),
+`reports/results/model_results.json` (search.note + error_by_rul_band),
+`.gitignore`, `ml/saved_models/*` (4 files newly tracked),
+`aeroguard.md` (this entry).
+
+**Real results/metrics:** sensitivity numbers above; band table in
+`reports/error_by_rul_band.md`; pytest **46 passed in 25.19s**; sha256 matches
+for xgb meta; rf sha256 newly recorded (5ec61ec142cfde6b...).
+
+**Problems encountered & resolved:** RF same-seed test initially failed with
+exact equality — joblib parallel tree-prediction summation order differs by
+~1 ULP (max 4.3e-14) across reloads; relaxed to `allclose` atol=1e-9 with the
+reason documented in the test.
+
+**No model, metric or prediction changed. Stage 5 (LSTM, Kaggle GPU) remains
+the next action.**

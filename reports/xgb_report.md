@@ -9,11 +9,13 @@
 - **Random Forest (Stage 3) used a 108-config exhaustive grid search.**
 - **These search budgets are NOT comparable** (40 random configs with early stopping
   vs. 108-config grid). No claim of equal tuning effort is made.
-- A partial exhaustive-grid exploration (1,728 completed configs, including the full
-  `n_estimators=100` block and parts of 200/300) ran before this random search and was
-  **ABORTED per scope decision**; its results are archived in
-  `reports/results/xgb_tuning_aborted_grid.csv` and were **NOT used to pick the final
-  model**.
+- **A full exhaustive grid (3×4×4×2×2×3×3 = 1,728 configs) was run first and
+  COMPLETED**; its results are kept in `reports/results/xgb_tuning_full_grid.csv`.
+  **The final model was NOT selected from it** — it comes from the 40-config random
+  search with early stopping below. **Disclosure:** the random-search ranges
+  (max_depth [3,4,5,6,8], min_child_weight [1,3,5,10], subsample [0.7,0.8,1.0],
+  colsample_bytree [0.6,0.8,1.0], reg_lambda [1,5,10,20]) were chosen **after seeing
+  part of the grid results**, so the two searches are not independent.
 - **Validation is used for both early stopping and model selection**, so reported val
   metrics may be slightly optimistic. **The test set was untouched** until the final
   evaluation in `evaluate_test.py` (XGBoost contacted the test set exactly once).
@@ -91,9 +93,36 @@ RMSE = 6.2382. Labelled as an ablation only.
    model is small (0.39 MB) and fast (~0.8 s to train).
 3. **Val used for early stopping + selection** means val numbers are optimistic;
    the honest estimate of generalization is the test row above.
-4. The aborted 1,728-config exhaustive grid had found a comparable best val RMSE
-   (19.0358) — consistent with the random search result, but that grid was not used
-   for the final choice, per the Stage 4 scope decision.
+4. The full 1,728-config exhaustive grid found a best val RMSE of 19.0358
+   (`n_estimators=100, max_depth=6, learning_rate=0.05, subsample=0.8,
+   colsample_bytree=0.8, min_child_weight=1, reg_lambda=1.0`) — very close to the
+   random search's 19.0489. The final model was **not** selected from the grid;
+   see the sensitivity comparison below.
+
+## 2b. Sensitivity check: full grid vs random search (comparison only)
+
+Computed from `reports/results/xgb_tuning_full_grid.csv` (1,728 rows) and
+`reports/results/xgb_tuning.csv` (40 rows); script:
+`reports/results/sensitivity_check.py`. No model was retrained or changed.
+
+| Search | Best val RMSE (all rows) | Best config |
+|---|---|---|
+| Full grid (1,728) | **19.0358** | n_estimators=100, max_depth=6, lr=0.05, subsample=0.8, colsample=0.8, mcw=1, lambda=1.0 |
+| Random search (40) | **19.0489** | max_depth=6, mcw=3, subsample=0.8, colsample=0.6, lambda=5.0, 67 trees (early stopping) |
+
+- **Percentile rank of the chosen config among the 1,728 grid configs: 99.9**
+  (1,726 grid configs worse, 2 better; gap to grid best = **+0.0131 RMSE**).
+- **Are the two val RMSEs measured identically?** The **number is computed
+  identically**: both use the same 4,186-row validation set (Stage 2 split) and
+  the same RMSE formula (`sqrt(mean((y_true − y_pred)²))` from
+  `ml/evaluation/metrics.py`) over all val rows. The **protocol differs**: the
+  grid fitted fixed tree counts (100/200/300) with val used for selection only,
+  while the random search let val also choose the number of trees (early
+  stopping, patience 30) before selection. The random-search val RMSE therefore
+  carries a slightly stronger optimistic bias (val influences both tree count
+  and config choice), and the two CSVs are not apples-to-apples in tree-count
+  policy. Given the 0.0131 RMSE gap (~0.07%), both searches agree that
+  performance saturates around val RMSE ≈ 19.0 for this feature set.
 
 ## 7. Artifacts
 
@@ -102,7 +131,7 @@ RMSE = 6.2382. Labelled as an ablation only.
 | `ml/saved_models/xgb_fd001.json` | Final XGBoost model (0.39 MB) |
 | `ml/saved_models/xgb_fd001_meta.json` | Metadata incl. search budget, stability, SHA-256 |
 | `reports/results/xgb_tuning.csv` | 40 random-search rows (incremental, resume-safe) |
-| `reports/results/xgb_tuning_aborted_grid.csv` | Archived 1,728-row exhaustive grid (NOT used) |
+| `reports/results/xgb_tuning_full_grid.csv` | Full 1,728-config exhaustive grid (completed first; NOT used for selection) |
 | `reports/results/xgb_predictions_val.csv` / `_val_last.csv` | Val predictions |
 | `reports/results/xgb_predictions_test.csv` | Test predictions |
 | `reports/results/xgb_feature_importances.csv` | Gain-based importances |

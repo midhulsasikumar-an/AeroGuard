@@ -18,12 +18,14 @@ CMAPSSData/
 CMAPSSData.zip
 
 # Model artifacts
-ml/saved_models/
+# ml/saved_models/ model files ARE committed (< 25 MB each, needed for
+# local inference in a fresh clone). Other binary artifacts stay ignored.
 *.joblib
 *.pkl
 *.h5
 *.pt
 *.pth
+!ml/saved_models/*.joblib
 
 # IDE
 .vscode/
