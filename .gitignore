@@ -15,6 +15,7 @@ __pycache__/
 dataset/raw/
 dataset/processed/
 CMAPSSData/
+CMAPSSData.zip
 
 # Model artifacts
 ml/saved_models/

@@ -21,12 +21,14 @@ def create_figures():
     
     # Load data
     rf_pred = pd.read_csv("reports/results/rf_predictions_test.csv")
+    xgb_pred = pd.read_csv("reports/results/xgb_predictions_test.csv")
     linear_pred = pd.read_csv("reports/results/linear_predictions_test.csv")
     mean_pred = pd.read_csv("reports/results/mean_predictions_test.csv")
     
     y_true = rf_pred["true_rul"].values
     y_capped = rf_pred["capped_rul"].values
     rf_pred_vals = rf_pred["predicted"].values
+    xgb_pred_vals = xgb_pred["predicted"].values
     linear_pred_vals = linear_pred["predicted"].values
     mean_pred_vals = mean_pred["predicted"].values
     
@@ -38,7 +40,7 @@ def create_figures():
     # ============================================================
     # Figure 1: Predicted vs True RUL scatter (Test set)
     # ============================================================
-    fig, axes = plt.subplots(1, 2, figsize=(16, 7))
+    fig, axes = plt.subplots(1, 3, figsize=(20, 7))
     
     # RF
     axes[0].scatter(y_true, rf_pred_vals, alpha=0.6, s=50, edgecolors='k', linewidth=0.5)
@@ -51,16 +53,27 @@ def create_figures():
     axes[0].set_xlim(0, 150)
     axes[0].set_ylim(0, 150)
     
-    # Linear
-    axes[1].scatter(y_true, linear_pred_vals, alpha=0.6, s=50, edgecolors='k', linewidth=0.5, color='orange')
+    # XGBoost
+    axes[1].scatter(y_true, xgb_pred_vals, alpha=0.6, s=50, edgecolors='k', linewidth=0.5, color='purple')
     axes[1].plot([0, 150], [0, 150], 'r--', label='Perfect prediction')
     axes[1].set_xlabel('True RUL (cycles)')
     axes[1].set_ylabel('Predicted RUL (cycles)')
-    axes[1].set_title('Linear Regression: Predicted vs True RUL (Test)')
+    axes[1].set_title('XGBoost: Predicted vs True RUL (Test)')
     axes[1].legend()
     axes[1].grid(True, alpha=0.3)
     axes[1].set_xlim(0, 150)
     axes[1].set_ylim(0, 150)
+    
+    # Linear
+    axes[2].scatter(y_true, linear_pred_vals, alpha=0.6, s=50, edgecolors='k', linewidth=0.5, color='orange')
+    axes[2].plot([0, 150], [0, 150], 'r--', label='Perfect prediction')
+    axes[2].set_xlabel('True RUL (cycles)')
+    axes[2].set_ylabel('Predicted RUL (cycles)')
+    axes[2].set_title('Linear Regression: Predicted vs True RUL (Test)')
+    axes[2].legend()
+    axes[2].grid(True, alpha=0.3)
+    axes[2].set_xlim(0, 150)
+    axes[2].set_ylim(0, 150)
     
     plt.tight_layout()
     plt.savefig(output_dir / 'pred_vs_true_scatter.png', dpi=150, bbox_inches='tight')
@@ -69,16 +82,18 @@ def create_figures():
     # ============================================================
     # Figure 2: Residual (error) histogram for test set
     # ============================================================
-    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    fig, axes = plt.subplots(1, 4, figsize=(22, 6))
     
     rf_errors = rf_pred_vals - y_true
+    xgb_errors = xgb_pred_vals - y_true
     linear_errors = linear_pred_vals - y_true
     mean_errors = mean_pred_vals - y_true
     
     for ax, errors, name, color in [
         (axes[0], rf_errors, 'Random Forest', 'blue'),
-        (axes[1], linear_errors, 'Linear Regression', 'orange'),
-        (axes[2], mean_errors, 'Mean Predictor', 'green')
+        (axes[1], xgb_errors, 'XGBoost', 'purple'),
+        (axes[2], linear_errors, 'Linear Regression', 'orange'),
+        (axes[3], mean_errors, 'Mean Predictor', 'green')
     ]:
         ax.hist(errors, bins=20, alpha=0.7, color=color, edgecolor='black', linewidth=0.5)
         ax.axvline(x=0, color='red', linestyle='--', label='Zero error')
@@ -124,6 +139,7 @@ def create_figures():
     # Figure 4: Per-engine test error sorted by true RUL
     # ============================================================
     rf_errors_abs = np.abs(rf_errors)
+    xgb_errors_abs = np.abs(xgb_errors)
     linear_errors_abs = np.abs(linear_errors)
     mean_errors_abs = np.abs(mean_errors)
     
@@ -131,16 +147,18 @@ def create_figures():
     sort_idx = np.argsort(y_true)
     y_true_sorted = y_true[sort_idx]
     rf_errors_sorted = rf_errors_abs[sort_idx]
+    xgb_errors_sorted = xgb_errors_abs[sort_idx]
     linear_errors_sorted = linear_errors_abs[sort_idx]
     mean_errors_sorted = mean_errors_abs[sort_idx]
     units_sorted = rf_pred["unit_number"].values[sort_idx]
     
-    fig, axes = plt.subplots(3, 1, figsize=(12, 14), sharex=True)
+    fig, axes = plt.subplots(4, 1, figsize=(12, 18), sharex=True)
     
     for ax, errors, name, color in [
         (axes[0], rf_errors_sorted, 'Random Forest', 'blue'),
-        (axes[1], linear_errors_sorted, 'Linear Regression', 'orange'),
-        (axes[2], mean_errors_sorted, 'Mean Predictor', 'green')
+        (axes[1], xgb_errors_sorted, 'XGBoost', 'purple'),
+        (axes[2], linear_errors_sorted, 'Linear Regression', 'orange'),
+        (axes[3], mean_errors_sorted, 'Mean Predictor', 'green')
     ]:
         bars = ax.bar(range(len(errors)), errors, color=color, alpha=0.7, edgecolor='black', linewidth=0.3)
         ax.set_ylabel('Absolute Error (cycles)')
@@ -158,7 +176,7 @@ def create_figures():
             else:
                 bars[i].set_color('green')
     
-    axes[2].set_xlabel('Engine Index (sorted by True RUL)')
+    axes[3].set_xlabel('Engine Index (sorted by True RUL)')
     plt.tight_layout()
     plt.savefig(output_dir / 'per_engine_error_by_rul.png', dpi=150, bbox_inches='tight')
     plt.close()
@@ -170,13 +188,17 @@ def create_figures():
         registry = json.load(f)
     
     rf_val = registry.get("rf_fd001", {}).get("val_all_metrics", {})
+    xgb_val = registry.get("xgb_fd001", {}).get("val_all_metrics", {})
     lr_val = registry.get("linear", {}).get("val_all_metrics", {})
     mean_val = registry.get("mean", {}).get("val_all_metrics", {})
     
-    models = ['Mean', 'Linear', 'Random Forest']
-    rmse_vals = [mean_val.get('rmse', 0), lr_val.get('rmse', 0), rf_val.get('rmse', 0)]
-    mae_vals = [mean_val.get('mae', 0), lr_val.get('mae', 0), rf_val.get('mae', 0)]
-    nasa_vals = [mean_val.get('nasa_score', 0), lr_val.get('nasa_score', 0), rf_val.get('nasa_score', 0)]
+    models = ['Mean', 'Linear', 'Random Forest', 'XGBoost']
+    rmse_vals = [mean_val.get('rmse', 0), lr_val.get('rmse', 0),
+                 rf_val.get('rmse', 0), xgb_val.get('rmse', 0)]
+    mae_vals = [mean_val.get('mae', 0), lr_val.get('mae', 0),
+                rf_val.get('mae', 0), xgb_val.get('mae', 0)]
+    nasa_vals = [mean_val.get('nasa_score', 0), lr_val.get('nasa_score', 0),
+                 rf_val.get('nasa_score', 0), xgb_val.get('nasa_score', 0)]
     
     fig, axes = plt.subplots(1, 3, figsize=(18, 6))
     

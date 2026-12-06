@@ -92,10 +92,26 @@
       },
       "test_vs_capped_rul": {
         "rmse": 17.29520387598416,
-        "mae": 11.956205545029823,
-        "nasa_score": 909.2994273776479
+        "mae": 11.956205545029825,
+        "nasa_score": 909.2994273776478
       },
       "note": "Evaluated on official test set (100 engines, last-cycle rows)"
+    },
+    "xgb_fd001": {
+      "model_type": "XGBRegressor",
+      "subset": "FD001",
+      "target": "rul_capped",
+      "test_vs_true_rul": {
+        "rmse": 18.343285922271804,
+        "mae": 13.061216006278991,
+        "nasa_score": 1038.7105211354988
+      },
+      "test_vs_capped_rul": {
+        "rmse": 17.34880904709267,
+        "mae": 11.991216006278991,
+        "nasa_score": 1006.0034954910793
+      },
+      "note": "First test-set contact for XGBoost; search used only train/val (early stopping + selection on val)."
     },
     "mean_predictor": {
       "model_type": "MeanPredictor",
@@ -126,6 +142,167 @@
         "mae": 16.371820753854305,
         "nasa_score": 1312.9891819641969
       }
+    },
+    "paired_bootstrap_rf_vs_xgb": {
+      "comparison": "A_minus_B (RMSE_A - RMSE_B)",
+      "point_estimate": -0.052176830238426675,
+      "ci_lower": -0.48650514014337354,
+      "ci_upper": 0.43492276207141717,
+      "includes_zero": true,
+      "interpretation": "no clear difference (95% interval includes 0)",
+      "n_resamples": 1000,
+      "seed": 42
     }
+  },
+  "xgb_fd001": {
+    "model_type": "XGBRegressor",
+    "subset": "FD001",
+    "target": "rul_capped",
+    "hyperparameters": {
+      "max_depth": 6,
+      "min_child_weight": 3,
+      "subsample": 0.8,
+      "colsample_bytree": 0.6,
+      "reg_lambda": 5.0,
+      "learning_rate": 0.05,
+      "n_estimators": 67
+    },
+    "n_estimators_chosen_by": "early_stopping_rounds=30 on validation set during search",
+    "search": {
+      "type": "random",
+      "n_configs": 40,
+      "seed": 42,
+      "learning_rate_fixed": 0.05,
+      "max_estimators": 1000,
+      "early_stopping_rounds": 30,
+      "early_stopping_set": "validation (all rows)",
+      "selection_metric": "val_rmse (all rows)",
+      "note": "Validation is used for both early stopping and selection; val metrics may be slightly optimistic. A partial exhaustive-grid exploration (1,728 configs) was completed earlier and ABORTED per scope decision; its results (xgb_tuning_aborted_grid.csv) were NOT used to select this model. Search budgets are not comparable to the RF 108-config grid search."
+    },
+    "feature_names": [
+      "setting_1_scaled",
+      "setting_2_scaled",
+      "sensor_2_scaled",
+      "sensor_3_scaled",
+      "sensor_4_scaled",
+      "sensor_6_scaled",
+      "sensor_7_scaled",
+      "sensor_8_scaled",
+      "sensor_9_scaled",
+      "sensor_11_scaled",
+      "sensor_12_scaled",
+      "sensor_13_scaled",
+      "sensor_14_scaled",
+      "sensor_15_scaled",
+      "sensor_17_scaled",
+      "sensor_20_scaled",
+      "sensor_21_scaled",
+      "setting_1_scaled_roll5",
+      "setting_2_scaled_roll5",
+      "sensor_2_scaled_roll5",
+      "sensor_3_scaled_roll5",
+      "sensor_4_scaled_roll5",
+      "sensor_6_scaled_roll5",
+      "sensor_7_scaled_roll5",
+      "sensor_8_scaled_roll5",
+      "sensor_9_scaled_roll5",
+      "sensor_11_scaled_roll5",
+      "sensor_12_scaled_roll5",
+      "sensor_13_scaled_roll5",
+      "sensor_14_scaled_roll5",
+      "sensor_15_scaled_roll5",
+      "sensor_17_scaled_roll5",
+      "sensor_20_scaled_roll5",
+      "sensor_21_scaled_roll5"
+    ],
+    "n_features": 34,
+    "seed": 42,
+    "n_jobs": 3,
+    "train_time_sec": 0.795584199950099,
+    "infer_time_sec": 0.01424859999679029,
+    "val_all_metrics": {
+      "rmse": 19.048863181171814,
+      "mae": 14.130471286167667,
+      "nasa_score": 54841.624603482254
+    },
+    "val_last_metrics": {
+      "rmse": 5.927369163776257,
+      "mae": 5.909632301330566,
+      "nasa_score": 16.152985100424036
+    },
+    "val_last_note": "all val last-cycle RUL targets are 0 (capped target reaches 0)",
+    "stability_run": {
+      "seeds": [
+        42,
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_trees": 67,
+      "val_rmse_mean": 19.090077140109635,
+      "val_rmse_std": 0.042794693889300656,
+      "val_last_rmse_mean": 5.98953197804561,
+      "val_last_rmse_std": 0.05755006521352893,
+      "per_seed": [
+        {
+          "seed": 42,
+          "val_rmse": 19.048863181171814,
+          "val_mae": 14.130471286167667,
+          "val_last_rmse": 5.927369163776257,
+          "val_last_mae": 5.909632301330566,
+          "train_time_sec": 0.6781084998510778
+        },
+        {
+          "seed": 1,
+          "val_rmse": 19.07913017813571,
+          "val_mae": 14.090914802920345,
+          "val_last_rmse": 6.073808543025005,
+          "val_last_mae": 6.053208661079407,
+          "train_time_sec": 0.7253499999642372
+        },
+        {
+          "seed": 2,
+          "val_rmse": 19.07904044046352,
+          "val_mae": 14.104735811304602,
+          "val_last_rmse": 5.961241791740089,
+          "val_last_mae": 5.933254933357238,
+          "train_time_sec": 0.8300829001236707
+        },
+        {
+          "seed": 3,
+          "val_rmse": 19.08051566278412,
+          "val_mae": 14.101727043790676,
+          "val_last_rmse": 6.019656063890999,
+          "val_last_mae": 5.9949510335922245,
+          "train_time_sec": 0.8471564000938088
+        },
+        {
+          "seed": 4,
+          "val_rmse": 19.16283623799302,
+          "val_mae": 14.171401210794937,
+          "val_last_rmse": 5.9655843277957,
+          "val_last_mae": 5.94531364440918,
+          "train_time_sec": 0.7695263000205159
+        }
+      ]
+    },
+    "ablation_with_cycle": {
+      "label": "ablation - cycle is an identifier, not a sensor",
+      "val_all_metrics": {
+        "rmse": 17.489241403133807,
+        "mae": 12.620572242677582,
+        "nasa_score": 28189.544149616646
+      },
+      "val_last_metrics": {
+        "rmse": 6.238195130595407,
+        "mae": 6.197338342666626,
+        "nasa_score": 17.265168685205243
+      },
+      "train_time_sec": 0.7817780000623316
+    },
+    "model_file": "ml/saved_models/xgb_fd001.json",
+    "model_file_size_mb": 0.38653087615966797,
+    "date": "2026-12-06 23:33:30"
   }
 }
