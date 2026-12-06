@@ -2,7 +2,7 @@
 
 ## AI-Powered Predictive Maintenance and Engine Health Intelligence Platform
 
-> **Project status:** Stage 3 complete — Random Forest baseline with evaluation framework\
+> **Project status:** Stage 4 complete — XGBoost model (40-config random search) with RF comparison\
 > **Project type:** AI/ML-powered web application\
 > **Primary domain:** Predictive maintenance, engine health monitoring
 > and maintenance decision support
@@ -536,7 +536,7 @@ starting the next.
   3       Random Forest baseline            First working RUL model     Done              Local CPU
                                         and evaluation
 
-  4       XGBoost model                     Second model and            Not started       Local CPU
+  4       XGBoost model                     Second model and            Done              Local CPU
                                         comparison
 
   5       LSTM with PyTorch                 Sequential                  Not started       Kaggle GPU
@@ -763,14 +763,14 @@ When continuing AeroGuard:
 -   Do not claim the system is aviation-certified or suitable for
     real-world flight-safety decisions.
 
-**Immediate next action:** Begin Stage 4 — train XGBoost model on the
-FD001 tabular data (`dataset/processed/FD001/tabular_train.parquet` and
-`tabular_val.parquet` with `rul_capped` target) using the IDENTICAL
-splits, features, and evaluation code as Random Forest. Compare XGBoost
-vs RF on validation (all-rows and last-cycle) and test set. Use same
-hyperparameter tuning approach (small grid, val RMSE selection). Add
-results to `reports/results/model_results.json` registry. Do not proceed
-to LSTM until XGBoost is evaluated.
+**Immediate next action:** Begin Stage 5 — train an LSTM with PyTorch on
+the saved Stage 2 sequences (`dataset/processed/FD001/sequences_*.npz`)
+using the Kaggle GPU workflow described in Section 10. Reuse the identical
+splits, scaler, feature list, metrics module and results-registry format.
+Verify GPU availability in the notebook before training; evaluate the test
+set once at the end; export weights + metadata into `ml/saved_models/` and
+re-validate locally on CPU. Do not proceed to Stage 6 until the LSTM is
+evaluated and compared against RF and XGBoost.
 
 ------------------------------------------------------------------------
 
@@ -1082,3 +1082,101 @@ This is a process/policy change.
   zero console errors or warnings via Playwright)
 
 **No model trained. XGBoost (Stage 4) and LSTM (Stage 5) remain Not started.**
+
+-----------------------------------------------------------------------
+
+### 2026-12-07 — Stage 4 Complete: XGBoost Model for FD001 (Random Search + RF Comparison)
+
+**What was done:**
+- Rewrote `ml/training/train_xgboost.py` from an exhaustive grid to a
+  **40-config random search** (seed 42) after the exhaustive grid exceeded the
+  time budget. learning_rate fixed at 0.05; number of trees chosen automatically
+  by **early stopping (30 rounds) on validation**; tree_method=hist, n_jobs=3.
+- Incremental CSV append with resume: each config's row is appended to
+  `reports/results/xgb_tuning.csv` immediately; already-present configs are
+  skipped on re-run. Built-in budget guard stops the search if projected total
+  exceeds 25 minutes after 5 configs.
+- Aborted exhaustive grid archived: the original run completed all 1,728 configs
+  but was **superseded per scope decision**; results renamed to
+  `reports/results/xgb_tuning_aborted_grid.csv` and NOT used for model selection.
+- Final model trained on train only with the chosen tree count; 5-seed stability
+  run; +cycle ablation (labelled ablation); test evaluation (100 engines,
+  last-cycle) vs TRUE and CAPPED RUL; **paired bootstrap (1,000 resamples,
+  seed 42, 95% percentile interval) for RF vs XGBoost** test-RMSE difference;
+  figures extended to include XGBoost; `reports/xgb_report.md` written with
+  honest search-budget reporting.
+- Test set contacted exactly once by XGBoost, after search/selection completed.
+
+**Files created/changed:**
+- `ml/training/train_xgboost.py` — rewritten: random search, early stopping,
+  resume-safe CSV, stability run, ablation, artifacts, registry
+- `ml/training/evaluate_test.py` — added XGBoost eval + paired bootstrap
+- `ml/evaluation/figures.py` — XGBoost added to scatter, histograms,
+  per-engine error, val comparison
+- `reports/xgb_report.md` — new report (search budget, honesty notes, bootstrap)
+- `reports/results/xgb_tuning.csv` (40 rows), `xgb_tuning_aborted_grid.csv`
+  (1,728 rows, archived), `xgb_predictions_test.csv`, `xgb_stability.csv`,
+  `model_results.json` (xgb entry + test_evaluation + bootstrap)
+- `ml/saved_models/xgb_fd001.json` (0.39 MB) + `xgb_fd001_meta.json`
+- `reports/figures/*.png` — 4 of 5 figures regenerated with XGBoost panels
+- `aeroguard.md` — status, roadmap, this entry
+
+**Chosen hyperparameters:**
+max_depth=6, min_child_weight=3, subsample=0.8, colsample_bytree=0.6,
+reg_lambda=5.0, learning_rate=0.05 (fixed), **n_estimators=67 (early stopping
+on val)**.
+
+**Real results/metrics:**
+
+| Split | Metric | XGBoost | RF | Linear | Mean |
+|-------|--------|---------|-----|--------|------|
+| Val (all) | RMSE | **19.0489** | 18.9145 | 21.06 | 41.63 |
+| Val (all) | MAE | 14.1305 | 13.70 | 16.83 | 37.01 |
+| Val (last) | RMSE | 5.9274 | 2.27 | 18.64 | 86.69 |
+| Test (true) | RMSE | **18.3433** | **18.2911** | 21.84 | 43.03 |
+| Test (capped) | RMSE | **17.3488** | **17.2952** | 20.91 | 41.90 |
+
+- Stability (5 seeds: 42,1,2,3,4): val RMSE = 19.0901 ± 0.0428; val last-cycle
+  RMSE = 5.9895 ± 0.0576.
+- Ablation (+cycle, NOT the main model): val RMSE 17.4892 (vs 19.0489).
+- **Paired bootstrap RF − XGB (test, true RUL): −0.0522, 95% CI
+  [−0.4865, +0.4349] → interval includes 0 → no clear difference.**
+- Val last-cycle targets are all 0 (capped target reaches 0) — noted in report.
+- Leakage check: Val RMSE 19.05 vs Test 18.34 (ratio 0.96) — OK.
+- Model file 0.39 MB (< 50 MB limit). 31/31 pytest tests pass.
+
+**Honest search-budget note (also in report and registry):** XGBoost used a
+40-config random search with early stopping on val; RF used a 108-config
+exhaustive grid. Budgets are NOT comparable. Val was used for both early
+stopping and selection, so val metrics may be slightly optimistic; the test
+set was untouched until final evaluation.
+
+**Problems encountered & resolved:**
+- Original exhaustive-grid run (1,728 configs) ran far beyond the intended
+  time budget (~15 h projected for the full plan); stopped per user decision
+  and replaced with the bounded random search.
+- `xgb_tuning.csv` did not exist when the stop decision was made (old script
+  wrote only at the end); the old background process later finished and wrote
+  it — archived as `xgb_tuning_aborted_grid.csv`, never used for selection.
+- `select_best_config` TypeError (numpy.float64 not iterable) from a bad dict
+  comprehension — fixed with explicit casts.
+- Model file size reduced from 19 MB (RF joblib) context; XGBoost JSON is 0.39 MB.
+
+**Known limitations:**
+- Single split (seed 42); val used for early stopping + selection (slightly
+  optimistic val numbers); search budgets differ from RF (documented, not equal).
+- FD001 only; other subsets pending. Capped target compresses early-life RUL.
+- XGBoost val last-cycle RMSE (5.93) is worse than RF (2.27) — different
+  configs/shrinkage; not directly comparable to test-set behaviour.
+
+**Design decisions changed from original plan:**
+- Exhaustive grid replaced by 40-config random search with early stopping
+  (time budget); learning_rate fixed at 0.05 instead of searched.
+- n_estimators no longer a searched value — chosen per-config by early
+  stopping (max 1000, patience 30).
+- Added 5-seed stability run and paired bootstrap RF-vs-XGB comparison.
+
+-----------------------------------------------------------------------
+
+**Stage 4 done. Next: Stage 5 — LSTM with PyTorch on Kaggle GPU (see Section 10
+cloud workflow and the Kaggle prerequisites checklist, all NOT YET CONFIRMED).**
