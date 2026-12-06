@@ -12,9 +12,10 @@ Note on honest reporting: the validation set is used for BOTH early stopping
 and model selection, so reported val metrics may be slightly optimistic. The
 test set was untouched until the final evaluation in evaluate_test.py.
 
-A previous exhaustive-grid exploration (1,728 configs, completed) was aborted
-per scope decision; its results live in xgb_tuning_aborted_grid.csv and are
-NOT used to pick the final model.
+A previous exhaustive grid (3x4x4x2x2x3x3 = 1,728 configs) was run first and
+completed; its results live in xgb_tuning_full_grid.csv and are NOT used to
+pick the final model. The random-search ranges below were chosen after seeing
+part of the grid results (disclosed).
 """
 
 import time
@@ -388,11 +389,13 @@ def run_xgboost_training(run_stability_check: bool = True):
             "early_stopping_set": "validation (all rows)",
             "selection_metric": "val_rmse (all rows)",
             "note": ("Validation is used for both early stopping and selection; "
-                     "val metrics may be slightly optimistic. A partial exhaustive-grid "
-                     "exploration (1,728 configs) was completed earlier and ABORTED per "
-                     "scope decision; its results (xgb_tuning_aborted_grid.csv) were "
-                     "NOT used to select this model. Search budgets are not comparable "
-                     "to the RF 108-config grid search."),
+                     "val metrics may be slightly optimistic. A full exhaustive grid "
+                     "(3x4x4x2x2x3x3 = 1,728 configs) was run first and COMPLETED "
+                     "(xgb_tuning_full_grid.csv); the final model was NOT selected from "
+                     "it - it comes from this 40-config random search with early stopping, "
+                     "whose ranges were chosen after seeing part of the grid results "
+                     "(disclosed). Search budgets are not comparable to the RF "
+                     "108-config grid search."),
         },
         "feature_names": feature_cols,
         "n_features": len(feature_cols),

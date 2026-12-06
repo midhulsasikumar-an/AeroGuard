@@ -177,7 +177,7 @@
       "early_stopping_rounds": 30,
       "early_stopping_set": "validation (all rows)",
       "selection_metric": "val_rmse (all rows)",
-      "note": "Validation is used for both early stopping and selection; val metrics may be slightly optimistic. A partial exhaustive-grid exploration (1,728 configs) was completed earlier and ABORTED per scope decision; its results (xgb_tuning_aborted_grid.csv) were NOT used to select this model. Search budgets are not comparable to the RF 108-config grid search."
+      "note": "Validation is used for both early stopping and selection; val metrics may be slightly optimistic. A full exhaustive grid (3x4x4x2x2x3x3 = 1,728 configs) was run first and COMPLETED (xgb_tuning_full_grid.csv); the final model was NOT selected from it - it comes from this 40-config random search with early stopping, whose ranges were chosen after seeing part of the grid results (disclosed). Search budgets are not comparable to the RF 108-config grid search."
     },
     "feature_names": [
       "setting_1_scaled",
@@ -304,5 +304,134 @@
     "model_file": "ml/saved_models/xgb_fd001.json",
     "model_file_size_mb": 0.38653087615966797,
     "date": "2026-12-06 23:33:30"
+  },
+  "error_by_rul_band": {
+    "description": "Per-band (true capped RUL 0-30/31-60/61-90/91-125) n, RMSE, mean signed error (predicted - true) for RF and XGBoost on validation all-rows and test last-cycle. Comparison only - uses existing prediction CSVs; no model retrained.",
+    "source_files": [
+      "reports/results/rf_predictions_val.csv",
+      "reports/results/xgb_predictions_val.csv",
+      "reports/results/rf_predictions_test.csv",
+      "reports/results/xgb_predictions_test.csv"
+    ],
+    "rf_val_all_rows": {
+      "evaluation_set": "validation all rows",
+      "band_column": "true (rul_capped)",
+      "bands": [
+        {
+          "band": "0-30",
+          "n": 620,
+          "rmse": 11.2852,
+          "mean_signed_error": 5.3428
+        },
+        {
+          "band": "31-60",
+          "n": 600,
+          "rmse": 29.5275,
+          "mean_signed_error": 16.3297
+        },
+        {
+          "band": "61-90",
+          "n": 600,
+          "rmse": 25.991,
+          "mean_signed_error": 12.9362
+        },
+        {
+          "band": "91-125",
+          "n": 2366,
+          "rmse": 14.3934,
+          "mean_signed_error": -7.9274
+        }
+      ]
+    },
+    "xgboost_val_all_rows": {
+      "evaluation_set": "validation all rows",
+      "band_column": "true (rul_capped)",
+      "bands": [
+        {
+          "band": "0-30",
+          "n": 620,
+          "rmse": 12.0249,
+          "mean_signed_error": 7.3346
+        },
+        {
+          "band": "31-60",
+          "n": 600,
+          "rmse": 29.0982,
+          "mean_signed_error": 16.1941
+        },
+        {
+          "band": "61-90",
+          "n": 600,
+          "rmse": 25.8935,
+          "mean_signed_error": 12.1453
+        },
+        {
+          "band": "91-125",
+          "n": 2366,
+          "rmse": 14.8103,
+          "mean_signed_error": -8.6506
+        }
+      ]
+    },
+    "rf_test_last_cycle": {
+      "evaluation_set": "test last-cycle (100 engines)",
+      "band_column": "capped_rul",
+      "bands": [
+        {
+          "band": "0-30",
+          "n": 25,
+          "rmse": 15.2214,
+          "mean_signed_error": 7.6916
+        },
+        {
+          "band": "31-60",
+          "n": 14,
+          "rmse": 14.7674,
+          "mean_signed_error": 7.8588
+        },
+        {
+          "band": "61-90",
+          "n": 15,
+          "rmse": 28.7423,
+          "mean_signed_error": 14.7677
+        },
+        {
+          "band": "91-125",
+          "n": 46,
+          "rmse": 13.7329,
+          "mean_signed_error": -1.6097
+        }
+      ]
+    },
+    "xgboost_test_last_cycle": {
+      "evaluation_set": "test last-cycle (100 engines)",
+      "band_column": "capped_rul",
+      "bands": [
+        {
+          "band": "0-30",
+          "n": 25,
+          "rmse": 16.6246,
+          "mean_signed_error": 9.4814
+        },
+        {
+          "band": "31-60",
+          "n": 14,
+          "rmse": 15.0441,
+          "mean_signed_error": 8.7397
+        },
+        {
+          "band": "61-90",
+          "n": 15,
+          "rmse": 28.2955,
+          "mean_signed_error": 14.7111
+        },
+        {
+          "band": "91-125",
+          "n": 46,
+          "rmse": 13.1963,
+          "mean_signed_error": -1.242
+        }
+      ]
+    }
   }
 }
