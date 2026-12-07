@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 import Overview from './pages/Overview';
 import FleetOverview from './pages/FleetOverview';
@@ -11,7 +11,7 @@ import ValidationLimits from './pages/ValidationLimits';
 
 function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Overview />} />
@@ -24,7 +24,7 @@ function App() {
           <Route path="validation" element={<ValidationLimits />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 

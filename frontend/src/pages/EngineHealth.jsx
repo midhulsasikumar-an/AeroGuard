@@ -65,11 +65,29 @@ function EngineHealth() {
     if (!selectedEngine) return null;
 
     const unit = parseInt(selectedEngine, 10);
-    const testPred = testPreds.find(p => p.unit_number === unit);
-    const valEngine = valPerCycle?.engines.find(e => e.unit === unit);
+    const sensorEngineFor = (data) => data?.engines.find(e => e.unit === unit);
 
+    // Look up by the ACTIVE engine type first: val engine unit numbers
+    // (11-96) collide with test engine unit numbers (1-100), so an
+    // unconditional testPreds.find() always matched first and the val
+    // engine life replay section never rendered (found by the Pages
+    // Playwright check).
+    if (engineType === 'val') {
+      const valEngine = valPerCycle?.engines.find(e => e.unit === unit);
+      if (valEngine) {
+        return {
+          type: 'val',
+          unit,
+          valCycles: valEngine.cycles,
+          valEngine,
+          sensorCycles: sensorEngineFor(valSensors)?.cycles || [],
+        };
+      }
+    }
+
+    const testPred = testPreds.find(p => p.unit_number === unit);
     if (testPred) {
-      const sensorEngine = sensorsData?.engines.find(e => e.unit === unit);
+      const sensorEngine = sensorEngineFor(sensorsData);
       return {
         type: 'test',
         unit,
@@ -80,19 +98,8 @@ function EngineHealth() {
       };
     }
 
-    if (valEngine) {
-      const sensorEngine = valSensors?.engines.find(e => e.unit === unit);
-      return {
-        type: 'val',
-        unit,
-        valCycles: valEngine.cycles,
-        valEngine,
-        sensorCycles: sensorEngine?.cycles || [],
-      };
-    }
-
     return null;
-  }, [selectedEngine, testPreds, valPerCycle, sensorsData, valSensors]);
+  }, [selectedEngine, engineType, testPreds, valPerCycle, sensorsData, valSensors]);
 
   // Reset replay cycle when engine changes
   useEffect(() => {

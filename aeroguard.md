@@ -741,6 +741,28 @@ See `docs/git_workflow.md` for the full workflow, the Success Checklist, the loc
 
 ------------------------------------------------------------------------
 
+## 13.6 Publishing — static frontend on GitHub Pages (see docs/publishing.md)
+
+The frontend is deployable as a static site (no backend) at
+`https://midhulsasikumar-an.github.io/AeroGuard/`:
+
+- Build: `npm run build:pages` in `frontend/` (Vite `base=/AeroGuard/`,
+  no sourcemaps, self-hosted fonts, `build-info.json` with git hash +
+  build date + data export date).
+- Routing: `HashRouter` — routes are `/#/<path>`, no server 404 handling
+  needed.
+- Deploy: `.github/workflows/deploy-pages.yml` on push to `Version1`
+  touching `frontend/**` (or manual workflow_dispatch). GitHub Actions
+  official actions; Pages source must be set to "GitHub Actions" once in
+  repo settings.
+- Status strip shows "Static demo - build <hash> - data exported <date>"
+  — real values only, never claimed live before verification.
+
+See `docs/publishing.md` for the full runbook (settings, redeploy,
+rollback, offline demo fallback, static-site limitations).
+
+------------------------------------------------------------------------
+
 ## 14. Guidance for another developer or AI assistant
 
 When continuing AeroGuard:
@@ -1186,6 +1208,76 @@ set was untouched until final evaluation.
 
 **Stage 4 done. Next: Stage 5 — LSTM with PyTorch on Kaggle GPU (see Section 10
 cloud workflow and the Kaggle prerequisites checklist, all NOT YET CONFIRMED).**
+
+-----------------------------------------------------------------------
+
+### 2026-12-08 — Static GitHub Pages Deployment for Frontend (publish-pages)
+
+**What was done (deployability only — no new features, no data/model/ml changes):**
+
+- Made the existing frontend deployable as a static site on GitHub Pages at
+  `https://midhulsasikumar-an.github.io/AeroGuard/`:
+  - `vite.config.js`: `base` from `VITE_BASE` (default "/"); build-info plugin
+    writes `dist/build-info.json` (git short hash / `GITHUB_SHA`, ISO build
+    date, data export date from `model_metrics.json` provenance); production
+    sourcemaps disabled.
+  - `package.json`: `build:pages` script (`cross-env VITE_BASE=/AeroGuard/
+    vite build`); `cross-env` added as devDependency.
+  - `dataClient.js`: all data fetches via `import.meta.env.BASE_URL`
+    (`/AeroGuard/data/...` on Pages); new exported `fetchWithBase` helper;
+    `index.html` favicon via `%BASE_URL%`.
+  - `App.jsx`: `BrowserRouter` → `HashRouter` (routes `/#/<path>`; verified
+    nav, "Open fleet console" link, and evidence drawer all work under hash
+    routing at 1440px and 390px).
+  - Fonts: Google Fonts `@import` removed; IBM Plex Sans / IBM Plex Mono /
+    Barlow Condensed self-hosted via `@fontsource` packages (only weights
+    used: 400/500/600 Plex, 400/600/700 Barlow Condensed). Zero requests to
+    `fonts.googleapis.com`/`fonts.gstatic.com` (grep of dist: none; runtime:
+    zero external requests).
+  - Status strip: one line "Static demo - build <hash> - data exported
+    <date>" with real values from `build-info.json`.
+  - `.github/workflows/deploy-pages.yml`: push to `Version1` (paths
+    `frontend/**` + workflow file) and `workflow_dispatch`; permissions
+    contents read / pages write / id-token write; concurrency group `pages`,
+    cancel-in-progress false; official actions checkout@v4, setup-node@v4
+    (node 24, npm cache, cache-dependency-path frontend/package-lock.json),
+    configure-pages@v5, upload-pages-artifact@v3 (path frontend/dist),
+    deploy-pages@v4. Deploy job is NOT conditional on the default branch.
+    No secrets needed.
+- **Two pre-existing frontend bugs found by the Playwright check and fixed**
+  (both frontend-only; found because the check required the slider/drawer to
+  actually work):
+  - `EngineHealth.jsx`: val engine unit numbers (11–96) collide with test
+    engine units (1–100) and `engineInfo` checked `testPreds` first, so the
+    Engine Life Replay section never rendered for validation engines. Now
+    looks up by active engine type first.
+  - `EvidenceDrawer.css`: slide-in animation lacked `forwards`, so the drawer
+    reverted to `translateX(100%)` (off-screen) after animating and its close
+    button was unreachable. Added `forwards`.
+- **STEP 7 verification (temporary Playwright script, NOT committed, not a
+  dependency):** served `dist/` under `/AeroGuard/`; loaded all 8 routes via
+  hash URLs at 1440px and 390px; deep-hash reload; assertions: zero console
+  errors/warnings, zero failed requests, 18/18 data JSON requests 200 under
+  `/AeroGuard/data/`, ZERO non-localhost requests (all localhost);
+  engine life replay slider readout changed ("Cycle 1 → 6 of 240 · predicted
+  124.5 · true 125 · error -0.5"); evidence drawer opened with real
+  provenance and closed. **RESULT: ALL CHECKS PASSED at both widths.**
+- **STEP 8 dist check:** 7.28 MB total, 105 files, largest file 4.27 MB
+  (`data/engine_sensors_test.json`) — none over 25 MB; no `.map` source maps;
+  grep of dist for `C:\`, `Users\`, `midhu`, `.env`: no matches.
+
+**Files created/changed:** `frontend/vite.config.js`, `frontend/package.json`
++ lock, `frontend/index.html`, `frontend/src/App.jsx`,
+`frontend/src/data/dataClient.js`, `frontend/src/data/buildInfo.js` (new),
+`frontend/src/components/Layout.jsx`, `frontend/src/components/EvidenceDrawer.css`,
+`frontend/src/pages/EngineHealth.jsx`, `frontend/src/styles/tokens.css`,
+`.github/workflows/deploy-pages.yml` (new), `docs/publishing.md` (new),
+`aeroguard.md` (13.6 subsection + this entry).
+
+**NOT YET DONE:** the site is **not live yet** — the workflow must be pushed
+and the GitHub Pages source set to "GitHub Actions"; HTTP 200 + build line on
+the live URL have not been verified. See docs/publishing.md for settings and
+verification steps.
 
 -----------------------------------------------------------------------
 

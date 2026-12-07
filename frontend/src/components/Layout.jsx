@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getProjectStatus } from '../data/dataClient';
+import { buildInfoText } from '../data/buildInfo';
 import './Layout.css';
 
 const NAV_ITEMS = [
@@ -17,9 +18,11 @@ const NAV_ITEMS = [
 function Layout() {
   const location = useLocation();
   const [projectInfo, setProjectInfo] = useState(null);
+  const [buildInfo, setBuildInfo] = useState(null);
 
   useEffect(() => {
     getProjectStatus().then(setProjectInfo).catch(console.error);
+    buildInfoText().then(setBuildInfo).catch(console.error);
   }, []);
 
   return (
@@ -32,6 +35,9 @@ function Layout() {
           <span className="status-strip__badge">Model: rf_fd001</span>
         </div>
         <div className="status-strip__right">
+          {buildInfo && (
+            <span className="status-strip__prototype">{buildInfo}</span>
+          )}
           <span className="status-strip__prototype">Research prototype — NASA C-MAPSS simulated data</span>
         </div>
       </header>
