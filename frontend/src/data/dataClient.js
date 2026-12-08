@@ -6,10 +6,28 @@
  * Currently loads static JSON from /public/data/
  */
 
-const BASE_PATH = '/data';
+// Base path for static JSON. import.meta.env.BASE_URL respects the Vite
+// `base` option ("/" locally, "/AeroGuard/" on GitHub Pages builds), and
+// always ends with a trailing slash.
+const BASE_PATH = `${import.meta.env.BASE_URL}data`;
 
 // Cache for loaded data
 const cache = new Map();
+
+/**
+ * Fetch a file at the site base path (e.g. "build-info.json" ->
+ * "/AeroGuard/build-info.json" on Pages). Not cached, non-fatal by design.
+ */
+export async function fetchWithBase(filename) {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  const response = await fetch(`${base}${filename}`);
+  if (!response.ok) {
+    throw new Error(`Failed to load ${filename}: ${response.status}`);
+  }
+  return response.json();
+}
 
 /**
  * Generic fetch with caching

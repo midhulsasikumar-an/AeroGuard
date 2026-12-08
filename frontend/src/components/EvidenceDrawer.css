@@ -20,7 +20,10 @@
   padding: var(--space-4);
   overflow-y: auto;
   transform: translateX(100%);
-  animation: slideIn var(--transition-base);
+  /* forwards keeps the drawer at translateX(0) after the slide-in ends;
+     without it the drawer reverts off-screen and the close button is
+     unreachable (found by the Pages Playwright check). */
+  animation: slideIn var(--transition-base) forwards;
 }
 
 @keyframes slideIn {
